@@ -994,6 +994,9 @@ function setAuthMode(mode) {
   const isSignup = mode === "signup";
   document.querySelectorAll(".signup-only").forEach(el => {
     el.style.display = isSignup ? "" : "none";
+    el.querySelectorAll("input").forEach(input => {
+      input.required = isSignup;
+    });
   });
   document.getElementById("loginTitle").textContent = isSignup
     ? "สร้างบัญชี Eco Steps"
