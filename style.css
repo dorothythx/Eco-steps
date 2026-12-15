@@ -1392,3 +1392,28 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   cursor: wait;
   transform: none;
 }
+
+
+/* Email/password authentication */
+.auth-text-button {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #2d6a4f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-text-button:hover { text-decoration: underline; }
+.auth-note {
+  margin: 14px 0 0 !important;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.login-card button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
