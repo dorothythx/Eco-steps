@@ -1008,6 +1008,7 @@ function setAuthMode(mode) {
     ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ"
     : "ยังไม่มีบัญชี? สมัครสมาชิก";
   document.getElementById("forgotPasswordBtn").style.display = isSignup ? "none" : "";
+  document.getElementById("loginPassword").autocomplete = isSignup ? "new-password" : "current-password";
 }
 
 async function handleAuthSubmit() {
@@ -1160,6 +1161,10 @@ async function init() {
     await loadProfileFromSupabase();
     renderAndGo("home");
   } else {
+    // ล้าง session Anonymous เดิมออกจากอุปกรณ์นี้เท่านั้น ไม่ลบบัญชีหรือข้อมูลเก่าในฐานข้อมูล
+    if (activeUser?.is_anonymous) {
+      await supabaseClient.auth.signOut({ scope: "local" });
+    }
     localStorage.removeItem("ecosteps_logged_in");
     localStorage.removeItem("ecosteps_user_id");
     if (loginScreen) loginScreen.style.display = "";
