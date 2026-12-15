@@ -11,45 +11,38 @@ const supabaseClient = window.supabase.createClient(
 );
 
 
-// สร้าง Profile ให้ Anonymous User
+// สร้าง Profile ให้ผู้ใช้ที่ยืนยันตัวตนแล้ว (ไม่สร้าง Anonymous Account)
 async function ensureProfile() {
-  const { data: sessionData, error: sessionError } =
-    await supabaseClient.auth.getSession();
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  const user = sessionData?.session?.user;
 
-  if (sessionError || !sessionData.session) {
-    console.error("ไม่พบ Anonymous Session:", sessionError);
-    return;
-  }
+  if (sessionError || !user || user.is_anonymous) return null;
 
-  const user = sessionData.session.user;
-
-  const { data: profile, error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
+  const { data: profile, error: profileError } = await supabaseClient
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (profileError) {
     console.error("ตรวจสอบ Profile ไม่สำเร็จ:", profileError);
-    return;
+    return null;
   }
 
   if (!profile) {
-    const { error: insertError } =
-      await supabaseClient
-        .from("profiles")
-        .insert({
-          id: user.id
-        });
-
+    const metadata = user.user_metadata || {};
+    const { error: insertError } = await supabaseClient.from("profiles").insert({
+      id: user.id,
+      full_name: metadata.full_name || "",
+      class_name: metadata.class_name || "",
+      student_code: metadata.student_code || ""
+    });
     if (insertError) {
       console.error("สร้าง Profile ไม่สำเร็จ:", insertError);
-      return;
+      return null;
     }
-
-    console.log("สร้าง Profile สำเร็จ:", user.id);
   }
+  return user.id;
 }
 
 
@@ -994,69 +987,142 @@ async function renderImpact() {
   }
 
 
-async function handleLogin() {
+let authMode = "signup";
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignup = mode === "signup";
+  document.querySelectorAll(".signup-only").forEach(el => {
+    el.style.display = isSignup ? "" : "none";
+  });
+  document.getElementById("loginTitle").textContent = isSignup
+    ? "สร้างบัญชี Eco Steps"
+    : "เข้าสู่ระบบ Eco Steps";
+  document.getElementById("loginDescription").textContent = isSignup
+    ? "สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก"
+    : "ยินดีต้อนรับกลับมา เข้าสู่บัญชีของคุณ";
+  document.getElementById("authSubmitBtn").textContent = isSignup
+    ? "สมัครสมาชิก 🌱"
+    : "เข้าสู่ระบบ";
+  document.getElementById("authModeToggle").textContent = isSignup
+    ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ"
+    : "ยังไม่มีบัญชี? สมัครสมาชิก";
+  document.getElementById("forgotPasswordBtn").style.display = isSignup ? "none" : "";
+}
+
+async function handleAuthSubmit() {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
   const fullName = document.getElementById("loginFullName").value.trim();
   const className = document.getElementById("loginClass").value.trim();
   const studentCode = document.getElementById("loginStudentCode").value.trim();
+  const submitButton = document.getElementById("authSubmitBtn");
 
-  if (!fullName || !className || !studentCode) {
-    alert("กรุณากรอกข้อมูลให้ครบ");
+  if (!email || !password) {
+    alert("กรุณากรอกอีเมลและรหัสผ่าน");
+    return;
+  }
+  if (password.length < 6) {
+    alert("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    return;
+  }
+  if (authMode === "signup" && (!fullName || !className || !studentCode)) {
+    alert("กรุณากรอกข้อมูลนักเรียนให้ครบ");
     return;
   }
 
-  const { data: authData, error: authError } =
-    await supabaseClient.auth.signInAnonymously();
+  submitButton.disabled = true;
+  submitButton.textContent = authMode === "signup" ? "กำลังสมัครสมาชิก…" : "กำลังเข้าสู่ระบบ…";
 
-  if (authError) {
-    console.error("Anonymous Auth Error:", authError);
-    alert("ไม่สามารถเข้าสู่ระบบได้");
-    return;
-  }
+  try {
+    let authData;
+    if (authMode === "signup") {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName, class_name: className, student_code: studentCode }
+        }
+      });
+      if (error) throw error;
+      authData = data;
 
-  const userId = authData.user.id;
+      if (!authData.user) throw new Error("สร้างบัญชีไม่สำเร็จ กรุณาลองอีกครั้ง");
+      if (!authData.session) {
+        alert("สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชีก่อนเข้าสู่ระบบ");
+        setAuthMode("login");
+        return;
+      }
 
-  const { error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .upsert({
-        id: userId,
+      const { error: profileError } = await supabaseClient.from("profiles").upsert({
+        id: authData.user.id,
         full_name: fullName,
         class_name: className,
         student_code: studentCode
       });
+      if (profileError) throw profileError;
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      authData = data;
+      await ensureProfile();
+    }
 
-  if (profileError) {
-    console.error("Profile Error:", profileError);
-    alert("บันทึกข้อมูลไม่สำเร็จ");
+    localStorage.removeItem("ecosteps_logged_in");
+    localStorage.removeItem("ecosteps_user_id");
+    const loginScreen = document.getElementById("loginScreen");
+    if (loginScreen) loginScreen.style.display = "none";
+
+    state.demoStarted = true;
+    saveState();
+    await loadProfileFromSupabase();
+    navigate("home");
+  } catch (error) {
+    console.error("Auth error:", error);
+    alert(error.message || "ดำเนินการไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองใหม่");
+  } finally {
+    submitButton.disabled = false;
+    setAuthMode(authMode);
+  }
+}
+
+document.getElementById("authModeToggle")?.addEventListener("click", () => {
+  setAuthMode(authMode === "signup" ? "login" : "signup");
+});
+
+document.getElementById("forgotPasswordBtn")?.addEventListener("click", async () => {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  if (!email) {
+    alert("กรุณากรอกอีเมลก่อนกดลืมรหัสผ่าน");
     return;
   }
-
-  localStorage.setItem("ecosteps_logged_in", "true");
-  localStorage.setItem("ecosteps_user_id", userId);
-
-  const loginScreen = document.getElementById("loginScreen");
-  if (loginScreen) {
-    loginScreen.style.display = "none";
-  } else {
-    console.error("ไม่พบ element id='loginScreen' ใน HTML — ตรวจสอบว่า id ตรงกันหรือไม่");
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+  if (error) {
+    alert(error.message || "ส่งคำขอรีเซ็ตรหัสผ่านไม่สำเร็จ");
+    return;
   }
-
-  // สำคัญ: บอกระบบ navigate() ว่า "เข้าระบบแล้ว" ไม่งั้นปุ่มเมนูอื่น ๆ
-  // จะเด้ง popup Try Demo เก่าขึ้นมาแทนที่จะพาไปหน้าที่ต้องการ
-  state.demoStarted = true;
-  saveState();
-
-  await loadProfileFromSupabase(); // โหลด profile จริง (รวม points) ก่อนพาเข้าแอป
-
-  console.log("เข้าสู่ระบบสำเร็จ:", userId);
-
-  // เข้าหน้าหลักทันทีหลังล็อกอินสำเร็จ
-  navigate("home");
-}
+  alert("ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว กรุณาตรวจสอบกล่องจดหมาย");
+});
 
 document.getElementById("loginForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  handleLogin();
+  handleAuthSubmit();
+});
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    alert("ออกจากระบบไม่สำเร็จ: " + error.message);
+    return;
+  }
+  currentProfile = null;
+  approvedMissionCount = null;
+  localStorage.removeItem("ecosteps_logged_in");
+  localStorage.removeItem("ecosteps_user_id");
+  document.getElementById("loginScreen").style.display = "";
+  setAuthMode("login");
 });
 
 /* ---------------- Init ---------------- */
@@ -1079,7 +1145,9 @@ async function init() {
   // (flag อาจค้างจากการทดสอบครั้งก่อน ทั้งที่ session จริงหมดอายุ/ไม่มีแล้ว
   // ถ้าเชื่อ flag เพียวๆ จะข้ามหน้า login ทั้งที่ไม่มี user จริงผูกอยู่ ทำให้ส่งภารกิจไม่ได้)
   const { data: sessionCheck } = await supabaseClient.auth.getSession();
-  const hasValidSession = !!(sessionCheck && sessionCheck.session);
+  const activeUser = sessionCheck?.session?.user;
+  // ปฏิเสธ session แบบ Anonymous เดิม เพื่อให้ทุกคนใช้บัญชีอีเมลใหม่
+  const hasValidSession = !!(activeUser && !activeUser.is_anonymous && activeUser.email);
 
   const loginScreen = document.getElementById("loginScreen");
 
@@ -1089,13 +1157,13 @@ async function init() {
     saveState();
 
     await ensureProfile();
-    await loadProfileFromSupabase(); // โหลดคะแนนและข้อมูลผู้ใช้ให้เสร็จก่อนแสดงหน้าเว็บ
+    await loadProfileFromSupabase();
     renderAndGo("home");
   } else {
-    // ไม่มี session จริง -> ล้าง flag เก่าทิ้ง แล้วโชว์หน้า login ให้กรอกใหม่
     localStorage.removeItem("ecosteps_logged_in");
     localStorage.removeItem("ecosteps_user_id");
-    if (loginScreen) loginScreen.style.display = ""; // เผื่อเคยถูกสั่งซ่อนไว้ ให้กลับมาโชว์ตามค่าเริ่มต้น
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("signup");
     renderAndGo("home");
   }
 }
