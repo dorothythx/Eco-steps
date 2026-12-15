@@ -163,6 +163,7 @@
             <button class="avatar-option" data-avatar="female" id="avatarFemaleBtn" type="button" aria-label="เลือกภาพโปรไฟล์แบบที่สอง"><img src="assets/avatars/avatar-female.svg" alt="ภาพโปรไฟล์แบบที่สอง"></button>
           </div>
         </div>
+        <button class="btn btn--outline btn--block" id="logoutBtn" type="button">ออกจากระบบ</button>
       </div>
 
       <div class="profile-stats__row"><span>คะแนนสะสม</span><strong id="profilePoints">0</strong></div>
@@ -331,37 +332,34 @@
 <div id="loginScreen" class="login-screen">
   <div class="login-card">
     <div class="login-icon">🌱</div>
-
-    <h1>ยินดีต้อนรับสู่ Eco Steps</h1>
-    <p>กรอกข้อมูลเพื่อเริ่มต้นการเดินทางรักษ์โลก</p>
+    <h1 id="loginTitle">สร้างบัญชี Eco Steps</h1>
+    <p id="loginDescription">สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก</p>
 
     <form id="loginForm">
-      <label>ชื่อ-นามสกุล</label>
-      <input
-        id="loginFullName"
-        type="text"
-        placeholder="ชื่อ-นามสกุล"
-        required
-      />
+      <div class="signup-only">
+        <label for="loginFullName">ชื่อ-นามสกุล</label>
+        <input id="loginFullName" type="text" placeholder="ชื่อ-นามสกุล" autocomplete="name" required>
 
-      <label>ชั้น</label>
-      <input
-        id="loginClass"
-        type="text"
-        placeholder="เช่น ม.5/1"
-        required
-      />
+        <label for="loginClass">ชั้น</label>
+        <input id="loginClass" type="text" placeholder="เช่น ม.5/1" autocomplete="off" required>
 
-      <label>รหัสนักเรียน</label>
-      <input
-        id="loginStudentCode"
-        type="text"
-        placeholder="รหัสนักเรียน"
-        required
-      />
+        <label for="loginStudentCode">รหัสนักเรียน</label>
+        <input id="loginStudentCode" type="text" placeholder="รหัสนักเรียน" autocomplete="off" required>
+      </div>
 
-      <button type="submit">เริ่มใช้งาน 🌱</button>
+      <label for="loginEmail">อีเมล</label>
+      <input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username" required>
+
+      <label for="loginPassword">รหัสผ่าน</label>
+      <input id="loginPassword" type="password" placeholder="อย่างน้อย 6 ตัวอักษร"
+        autocomplete="new-password" minlength="6" required>
+
+      <button type="submit" id="authSubmitBtn">สมัครสมาชิก 🌱</button>
     </form>
+
+    <button type="button" class="auth-text-button" id="forgotPasswordBtn" style="display:none">ลืมรหัสผ่าน?</button>
+    <button type="button" class="auth-text-button" id="authModeToggle">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</button>
+    <p class="auth-note">ระบบจะบันทึกการเข้าสู่ระบบอย่างปลอดภัยผ่าน Supabase ไม่เก็บรหัสผ่านไว้ในเครื่อง</p>
   </div>
 </div>
 
