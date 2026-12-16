@@ -35,6 +35,21 @@
     $("knowledgeCategory")?.addEventListener("change",loadNews);
     $("knowledgeSearch")?.addEventListener("input",renderNews);
     const form=$("contactAdminForm");
+    async function syncContactIdentity(){
+      const nameField=$("contactName"),emailField=$("contactEmail"),status=$("contactFormStatus");
+      if(!nameField||!emailField)return;
+      nameField.readOnly=true;emailField.readOnly=true;
+      try{
+        const {data:{user},error}=await client.auth.getUser();
+        if(error||!user||user.is_anonymous){nameField.value="";emailField.value="";if(status)status.textContent="กรุณาเข้าสู่ระบบเพื่อใช้แบบฟอร์มติดต่อ";return;}
+        const {data:profile}=await client.from("profiles").select("full_name").eq("id",user.id).maybeSingle();
+        nameField.value=profile?.full_name||user.user_metadata?.full_name||"";
+        emailField.value=user.email||"";
+        if(status)status.textContent="";
+      }catch(error){console.error("โหลดข้อมูลบัญชีสำหรับแบบฟอร์มไม่สำเร็จ",error);}
+    }
+    syncContactIdentity();
+    client.auth.onAuthStateChange(()=>{setTimeout(syncContactIdentity,0);});
     form?.addEventListener("submit",async event=>{
       event.preventDefault();
       const status=$("contactFormStatus"),button=$("contactSubmitBtn");
@@ -42,10 +57,13 @@
       try{
         const {data:{user},error:userError}=await client.auth.getUser();
         if(userError||!user||user.is_anonymous)throw new Error("กรุณาเข้าสู่ระบบก่อนส่งข้อความ");
-        const payload={user_id:user.id,name:$("contactName").value.trim(),email:$("contactEmail").value.trim(),subject:$("contactSubject").value,message:$("contactMessage").value.trim()};
+        const {data:profile}=await client.from("profiles").select("full_name").eq("id",user.id).maybeSingle();
+        const payload={user_id:user.id,name:profile?.full_name||user.user_metadata?.full_name||"",email:user.email||"",subject:$("contactSubject").value,message:$("contactMessage").value.trim()};
+        if(!payload.name||!payload.email)throw new Error("ไม่พบชื่อหรืออีเมลในบัญชี กรุณาตรวจสอบโปรไฟล์");
         const {error}=await client.from("contact_messages").insert(payload);
         if(error)throw error;
-        form.reset();status.textContent="ส่งข้อความเรียบร้อยแล้ว ขอบคุณที่ติดต่อ ECO-STEPS 💚";
+        $("contactSubject").value="";$("contactMessage").value="";
+        status.textContent="ส่งข้อความเรียบร้อยแล้ว ขอบคุณที่ติดต่อ ECO-STEPS 💚";
       }catch(error){console.error(error);status.textContent=error.message==="Failed to fetch"?"เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่":(error.message||"ส่งข้อความไม่สำเร็จ");}
       finally{button.disabled=false;}
     });
