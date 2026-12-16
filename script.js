@@ -324,7 +324,7 @@ async function ensureProfile() {
 
   const pages = $$(".page");
   const navBtns = $$("[data-nav]");
-  const submitCtx = { missionId: null, beforeData: null, afterData: null, isSubmitting: false };
+  const submitCtx = { missionId: null, beforeFile: null, afterFile: null, beforePreviewUrl: null, afterPreviewUrl: null, isSubmitting: false };
 
   /* ---------------- Routing ---------------- */
   function navigate(pageName, opts) {
@@ -558,8 +558,12 @@ async function loadMissionsFromSupabase() {
   function renderSubmit(missionId) {
     const mission = MISSIONS.find(m => m.id === missionId) || MISSIONS[0];
     submitCtx.missionId = mission.id;
-    submitCtx.beforeData = null;
-    submitCtx.afterData = null;
+    submitCtx.beforeFile = null;
+    submitCtx.afterFile = null;
+    if (submitCtx.beforePreviewUrl) URL.revokeObjectURL(submitCtx.beforePreviewUrl);
+    if (submitCtx.afterPreviewUrl) URL.revokeObjectURL(submitCtx.afterPreviewUrl);
+    submitCtx.beforePreviewUrl = null;
+    submitCtx.afterPreviewUrl = null;
     submitCtx.isSubmitting = false;
     submitButton.disabled = false;
     submitButton.textContent = "ส่งภารกิจ 🎉";
@@ -576,20 +580,73 @@ async function loadMissionsFromSupabase() {
     $("#afterPreview").innerHTML = `<span class="preview__placeholder">ยังไม่มีรูป</span>`;
   }
 
-  function handleImagePreview(inputEl, previewEl, key) {
+  const MAX_SOURCE_IMAGE_SIZE = 8 * 1024 * 1024;
+  const MAX_COMPRESSED_IMAGE_SIZE = 1024 * 1024;
+  const EVIDENCE_BUCKET = "mission-evidence";
+
+  function handleImagePreview(inputEl, previewEl, fileKey, previewKey) {
     inputEl.addEventListener("change", () => {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        submitCtx[key] = e.target.result;
-        previewEl.innerHTML = `<img src="${e.target.result}" alt="ตัวอย่างรูปภาพ">`;
-      };
-      reader.readAsDataURL(file);
+      if (!file.type.startsWith("image/")) {
+        alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+        inputEl.value = "";
+        return;
+      }
+      if (file.size > MAX_SOURCE_IMAGE_SIZE) {
+        alert("รูปภาพมีขนาดใหญ่เกิน 8 MB กรุณาเลือกรูปที่มีขนาดเล็กลง");
+        inputEl.value = "";
+        return;
+      }
+      submitCtx[fileKey] = file;
+      if (submitCtx[previewKey]) URL.revokeObjectURL(submitCtx[previewKey]);
+      submitCtx[previewKey] = URL.createObjectURL(file);
+      previewEl.innerHTML = "";
+      const image = document.createElement("img");
+      image.src = submitCtx[previewKey];
+      image.alt = "ตัวอย่างรูปภาพ";
+      previewEl.appendChild(image);
     });
   }
-  handleImagePreview($("#beforeImg"), $("#beforePreview"), "beforeData");
-  handleImagePreview($("#afterImg"), $("#afterPreview"), "afterData");
+  handleImagePreview($("#beforeImg"), $("#beforePreview"), "beforeFile", "beforePreviewUrl");
+  handleImagePreview($("#afterImg"), $("#afterPreview"), "afterFile", "afterPreviewUrl");
+
+  async function compressEvidenceImage(file) {
+    const bitmap = await createImageBitmap(file);
+    const maxDimension = 1600;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+
+    const toBlob = quality => new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("แปลงรูปภาพไม่สำเร็จ")), "image/webp", quality);
+    });
+
+    let quality = 0.82;
+    let blob = await toBlob(quality);
+    while (blob.size > MAX_COMPRESSED_IMAGE_SIZE && quality > 0.48) {
+      quality -= 0.08;
+      blob = await toBlob(quality);
+    }
+    if (blob.size > MAX_COMPRESSED_IMAGE_SIZE) {
+      throw new Error("รูปภาพยังมีขนาดเกิน 1 MB หลังบีบอัด กรุณาเลือกรูปที่เล็กลง");
+    }
+    return blob;
+  }
+
+  async function uploadEvidenceImage(file, userId, submissionToken, side) {
+    const compressed = await compressEvidenceImage(file);
+    const path = `${userId}/${submissionToken}-${side}.webp`;
+    const { error } = await supabaseClient.storage
+      .from(EVIDENCE_BUCKET)
+      .upload(path, compressed, { contentType: "image/webp", cacheControl: "3600", upsert: false });
+    if (error) throw error;
+    return path;
+  }
 
   const submitForm = $("#submitForm");
   const submitButton = $("#submitMissionBtn");
@@ -608,6 +665,10 @@ async function loadMissionsFromSupabase() {
 
     if (!submitCtx.missionId) {
       alert("กรุณาเลือกภารกิจก่อนส่ง");
+      return;
+    }
+    if (!submitCtx.beforeFile || !submitCtx.afterFile) {
+      alert("กรุณาแนบภาพก่อนทำและหลังทำภารกิจให้ครบทั้ง 2 ภาพ");
       return;
     }
 
@@ -639,20 +700,38 @@ if (!selectedMission || !selectedMission.dbId) {
   throw new Error("ไม่พบรหัสภารกิจในฐานข้อมูล");
 }
 
-      const { data, error } = await supabaseClient
-        .from("submissions")
-        .insert({
-          user_id: userId,
-          mission_id: selectedMission.dbId,
-          before_image: submitCtx.beforeData || "",
-          after_image: submitCtx.afterData || "",
-          description,
-          status: "pending"
-        })
-        .select()
-        .single();
+      const submissionToken = crypto.randomUUID();
+      const uploadedPaths = [];
+      let data;
 
-      if (error) throw error;
+      try {
+        const beforePath = await uploadEvidenceImage(submitCtx.beforeFile, userId, submissionToken, "before");
+        uploadedPaths.push(beforePath);
+        const afterPath = await uploadEvidenceImage(submitCtx.afterFile, userId, submissionToken, "after");
+        uploadedPaths.push(afterPath);
+
+        const { data: insertedSubmission, error: insertError } = await supabaseClient
+          .from("submissions")
+          .insert({
+            user_id: userId,
+            mission_id: selectedMission.dbId,
+            before_image: beforePath,
+            after_image: afterPath,
+            description,
+            status: "pending"
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+        data = insertedSubmission;
+      } catch (uploadOrInsertError) {
+        if (uploadedPaths.length) {
+          const { error: cleanupError } = await supabaseClient.storage.from(EVIDENCE_BUCKET).remove(uploadedPaths);
+          if (cleanupError) console.error("ลบไฟล์ที่อัปโหลดไม่สำเร็จ:", cleanupError);
+        }
+        throw uploadOrInsertError;
+      }
 
       console.log("ส่งภารกิจเข้า Supabase สำเร็จ:", data);
 
@@ -673,8 +752,12 @@ if (!selectedMission || !selectedMission.dbId) {
   $("#missionSuccessConfirm").addEventListener("click", () => {
     submitCtx.isSubmitting = false;
     submitCtx.missionId = null;
-    submitCtx.beforeData = null;
-    submitCtx.afterData = null;
+    submitCtx.beforeFile = null;
+    submitCtx.afterFile = null;
+    if (submitCtx.beforePreviewUrl) URL.revokeObjectURL(submitCtx.beforePreviewUrl);
+    if (submitCtx.afterPreviewUrl) URL.revokeObjectURL(submitCtx.afterPreviewUrl);
+    submitCtx.beforePreviewUrl = null;
+    submitCtx.afterPreviewUrl = null;
     submitForm.reset();
     submitButton.disabled = false;
     submitButton.textContent = "ส่งภารกิจ 🎉";
