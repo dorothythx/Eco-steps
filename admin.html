@@ -73,6 +73,10 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
   <label for="cleanupBeforeDate">ลบภาพภารกิจที่ส่งก่อนวันที่</label><input id="cleanupBeforeDate" type="date">
   <div class="popup-actions"><button class="secondary" id="previewCleanupButton" type="button">ตรวจสอบจำนวน</button><button class="danger" id="cleanupButton" type="button" disabled>ลบภาพ</button></div>
   <div id="cleanupPreview" role="status">เลือกวันที่แล้วกดตรวจสอบจำนวนภาพ</div>
+  <div class="contact-inbox">
+    <div class="popup-head"><h2>ข้อความติดต่อจากผู้ใช้</h2><button class="secondary" id="refreshContactMessages" type="button">รีเฟรช</button></div>
+    <div id="contactMessagesList"><p class="muted">กำลังโหลดข้อความ...</p></div>
+  </div>
 </section>
 <div id="imageModal" class="image-modal" onclick="closeImageModal()"><button onclick="closeImageModal()">×</button><img id="modalImage" alt="หลักฐานภารกิจ" onclick="event.stopPropagation()"></div>
 <script>
@@ -141,7 +145,7 @@ async function approveSubmission(id){
   const {data,error}=await supabaseClient.rpc("approve_submission",{submission_id:id});
   if(error){console.error(error);alert("อนุมัติไม่สำเร็จ");return;}
   if(!data?.success){alert(data?.message||"อนุมัติไม่สำเร็จ");return;}
-  alert("อนุมัติสำเร็จ! นักเรียนได้รับคะแนน 🌱");await Promise.all([loadSubmissions(),loadStats()]);
+  alert("อนุมัติสำเร็จ! นักเรียนได้รับคะแนน 🌱");await Promise.all([loadSubmissions(),loadStats(),loadContactMessages()]);
 }
 async function rejectSubmission(id){
   const {data,error}=await supabaseClient.rpc("reject_submission",{submission_id:id});
@@ -253,6 +257,25 @@ $("cleanupButton").addEventListener("click",async()=>{
   }finally{button.textContent="ลบภาพ";}
 });
 
+
+async function loadContactMessages(){
+  const list=$("contactMessagesList");if(!list)return;
+  list.innerHTML='<p class="muted">กำลังโหลดข้อความ...</p>';
+  const {data,error}=await supabaseClient.from("contact_messages")
+    .select("id,name,email,subject,message,status,created_at")
+    .order("created_at",{ascending:false}).limit(20);
+  if(error){console.error("โหลดข้อความติดต่อไม่สำเร็จ",error);list.innerHTML='<p class="muted">โหลดข้อความไม่สำเร็จ กรุณาตรวจสอบ SQL และสิทธิ์แอดมิน</p>';return;}
+  if(!data?.length){list.innerHTML='<p class="muted">ยังไม่มีข้อความติดต่อเข้ามา</p>';return;}
+  list.innerHTML="";
+  for(const item of data){
+    const card=document.createElement("article");card.className="contact-message";
+    const title=document.createElement("strong");title.textContent=item.subject+" · "+item.name;
+    const meta=document.createElement("small");meta.textContent=item.email+" · "+new Date(item.created_at).toLocaleString("th-TH");
+    const body=document.createElement("p");body.textContent=item.message;
+    card.append(title,meta,body);list.append(card);
+  }
+}
+$("refreshContactMessages")?.addEventListener("click",loadContactMessages);
 
 const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
 function showGate(message,showLogin=false,showLogout=false){document.body.classList.remove("admin-authorized");gate.hidden=false;gateMessage.textContent=message;loginForm.hidden=!showLogin;logoutBtn.hidden=!showLogout;}
