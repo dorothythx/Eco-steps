@@ -609,7 +609,11 @@
       list.innerHTML = "";
 
 
-      data.forEach(item => {
+      for (const item of data) {
+        const [beforeImageUrl, afterImageUrl] = await Promise.all([
+          getEvidenceImageUrl(item.before_image),
+          getEvidenceImageUrl(item.after_image)
+        ]);
 
         const profile = item.profiles;
         const mission = item.missions;
@@ -678,12 +682,12 @@
                 </div>
 
                 ${
-                  item.before_image
+                  beforeImageUrl
                     ? `
                       <img
-                        src="${item.before_image}"
+                        src="${beforeImageUrl}"
                         alt="ภาพก่อนทำภารกิจ"
-                        onclick="openImageModal('${item.before_image}')"
+                        onclick="openImageModal(this.src)"
                       >
                     `
                     : `
@@ -705,12 +709,12 @@
                 </div>
 
                 ${
-                  item.after_image
+                  afterImageUrl
                     ? `
                       <img
-                        src="${item.after_image}"
+                        src="${afterImageUrl}"
                         alt="ภาพหลังทำภารกิจ"
-                        onclick="openImageModal('${item.after_image}')"
+                        onclick="openImageModal(this.src)"
                       >
                     `
                     : `
@@ -752,9 +756,20 @@
 
 
         list.appendChild(card);
+      }
+    }
 
-      });
-
+    async function getEvidenceImageUrl(value) {
+      if (!value) return null;
+      if (value.startsWith("data:image/") || value.startsWith("https://")) return value;
+      const { data, error } = await supabaseClient.storage
+        .from("mission-evidence")
+        .createSignedUrl(value, 10 * 60);
+      if (error) {
+        console.error("เปิดภาพหลักฐานไม่สำเร็จ:", error);
+        return null;
+      }
+      return data?.signedUrl || null;
     }
 
 
