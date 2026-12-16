@@ -23,7 +23,7 @@
     <nav class="navlinks" id="navlinks">
       <button class="navlink" data-nav="home"><span class="navlink__icon"></span><span>หน้าหลัก</span></button>
       <button class="navlink" data-nav="mission"><span class="navlink__icon"></span><span>Mission</span></button>
-      <button class="navlink" data-nav="rewards"><span class="navlink__icon"></span><span>Rewards</span></button>
+      <button class="navlink" data-nav="knowledge"><span class="navlink__icon"></span><span>Green Knowledge</span></button>
       <button class="navlink" data-nav="profile"><span class="navlink__icon"></span><span>Profile</span></button>
       <button class="navlink" data-nav="marketplace"><span class="navlink__icon"></span><span>Marketplace</span></button>
       <button class="navlink" data-nav="impact"><span class="navlink__icon"></span><span>Impact</span></button>
@@ -44,7 +44,7 @@
 <nav class="tabbar" id="tabbar">
   <button class="tabbar__item" data-nav="home"><span>🏠</span><small>หน้าหลัก</small></button>
   <button class="tabbar__item" data-nav="mission"><span>🎯</span><small>Mission</small></button>
-  <button class="tabbar__item" data-nav="rewards"><span>🏆</span><small>Rewards</small></button>
+  <button class="tabbar__item" data-nav="knowledge"><span>🌿</span><small>Knowledge</small></button>
   <button class="tabbar__item" data-nav="profile"><span>👤</span><small>Profile</small></button>
 </nav>
 
@@ -130,13 +130,30 @@
     </form>
   </section>
 
-  <!-- ===================== REWARDS ===================== -->
-  <section class="page" id="page-rewards" data-page="rewards">
-    <div class="page-head">
-      <h1>Rewards</h1>
-      <p>รางวัลจะปลดล็อกอัตโนมัติเมื่อคุณเลื่อนเลเวล</p>
+  <!-- ===================== GREEN KNOWLEDGE ===================== -->
+  <section class="page" id="page-knowledge" data-page="knowledge">
+    <div class="page-head knowledge-head">
+      <span class="eyebrow">ECO-STEPS · LEARN FOR A GREENER WORLD</span>
+      <h1>Green Knowledge 🌿</h1>
+      <p>ติดตามข่าวสารและความรู้ด้านสิ่งแวดล้อมจากแหล่งข้อมูลออนไลน์</p>
     </div>
-    <div class="reward-grid" id="rewardGrid"></div>
+    <section class="knowledge-feature card">
+      <div><span class="knowledge-kicker">STAY INFORMED</span><h2>โลกเปลี่ยนแปลงทุกวัน เรียนรู้เพื่อเปลี่ยนแปลงไปด้วยกัน</h2><p>รวบรวมข่าวสารสิ่งแวดล้อมจาก Google News เพื่อให้คุณไม่พลาดประเด็นสำคัญรอบโลก</p></div>
+      <span class="knowledge-feature__icon" aria-hidden="true">🌎</span>
+    </section>
+    <div class="knowledge-toolbar">
+      <label class="knowledge-search"><span aria-hidden="true">⌕</span><input id="knowledgeSearch" type="search" placeholder="ค้นหาข่าวหรือหัวข้อที่สนใจ" aria-label="ค้นหาข่าว"></label>
+      <select id="knowledgeCategory" aria-label="เลือกหมวดหมู่">
+        <option value="สิ่งแวดล้อม">สิ่งแวดล้อมทั้งหมด</option>
+        <option value="ขยะและรีไซเคิล">ขยะและรีไซเคิล</option>
+        <option value="ภาวะโลกร้อน">ภาวะโลกร้อน</option>
+        <option value="พลังงานสะอาด">พลังงานสะอาด</option>
+        <option value="ความหลากหลายทางชีวภาพ">ความหลากหลายทางชีวภาพ</option>
+      </select>
+    </div>
+    <div class="knowledge-meta"><h2>ข่าวสารล่าสุด</h2><span id="knowledgeUpdated">กำลังโหลดข่าว...</span></div>
+    <div class="knowledge-grid" id="knowledgeGrid" aria-live="polite"><div class="knowledge-empty">กำลังรวบรวมข่าวสารล่าสุด...</div></div>
+    <p class="knowledge-source-note">ข่าวสารดึงจาก Google News RSS · เนื้อหาและลิขสิทธิ์เป็นของสำนักข่าวต้นทาง โปรดอ่านรายละเอียดจากเว็บไซต์ต้นฉบับ</p>
   </section>
 
   <!-- ===================== PROFILE ===================== -->
@@ -287,10 +304,27 @@
 
 <!-- Footer -->
 <footer class="site-footer">
-  <div class="site-footer__inner">
-    <img src="assets/logo.png" alt="Eco Steps" class="site-footer__logo">
-    <button class="btn btn--sun btn--sm" id="feedbackBtnFooter">🌱 ช่วยพัฒนา Eco Steps</button>
+  <div class="site-footer__inner site-footer__content">
+    <div class="site-footer__about">
+      <img src="assets/logo.png" alt="Eco Steps" class="site-footer__logo">
+      <h2>ECO-STEPS</h2>
+      <p>แพลตฟอร์มส่งเสริมการเรียนรู้และกิจกรรมรักษ์สิ่งแวดล้อม ผ่านภารกิจเล็ก ๆ ที่ทุกคนเริ่มต้นได้ในชีวิตประจำวัน</p>
+      <p class="site-footer__school">จัดทำโดย โรงเรียนแตลศิริวิทยา</p>
+    </div>
+    <div class="site-footer__contact">
+      <h3>ติดต่อเรา</h3>
+      <p>มีข้อสงสัยหรือพบปัญหาการใช้งาน ส่งข้อความถึงผู้ดูแลระบบได้ที่นี่</p>
+      <form id="contactAdminForm" class="contact-form">
+        <label for="contactName">ชื่อผู้ติดต่อ</label><input id="contactName" name="name" maxlength="100" required placeholder="ชื่อของคุณ">
+        <label for="contactEmail">อีเมลสำหรับติดต่อกลับ</label><input id="contactEmail" name="email" type="email" maxlength="254" required placeholder="name@example.com">
+        <label for="contactSubject">หัวข้อ</label><select id="contactSubject" name="subject" required><option value="">เลือกหัวข้อ</option><option>สอบถามการใช้งาน</option><option>แจ้งปัญหา</option><option>ข้อเสนอแนะ</option><option>อื่น ๆ</option></select>
+        <label for="contactMessage">ข้อความ</label><textarea id="contactMessage" name="message" rows="3" maxlength="2000" required placeholder="พิมพ์ข้อความที่ต้องการติดต่อ..."></textarea>
+        <button class="btn btn--sun btn--sm" type="submit" id="contactSubmitBtn">ส่งข้อความ ↗</button>
+        <p id="contactFormStatus" class="contact-form__status" role="status"></p>
+      </form>
+    </div>
   </div>
+  <div class="site-footer__bottom">© 2026 ECO-STEPS · โรงเรียนแตลศิริวิทยา</div>
 </footer>
 
 <!-- ===== Overlays ===== -->
@@ -402,5 +436,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
+<script src="green-knowledge.js"></script>
 </body>
 </html>
