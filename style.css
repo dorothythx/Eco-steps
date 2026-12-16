@@ -515,9 +515,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 .login-icon {
-  font-size: 48px;
-  text-align: center;
+  display: flex;
+  justify-content: center;
   margin-bottom: 10px;
+}
+.login-icon img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 14px;
 }
 
 .login-card h1 {
