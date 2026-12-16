@@ -181,8 +181,13 @@ $("cleanupButton").addEventListener("click",async()=>{
     if(clearError)throw clearError;
     if(!data?.success)throw new Error("ไม่สามารถอัปเดตประวัติภาพได้");
     cleanupCandidates=[];$("cleanupPreview").textContent="ลบภาพ "+paths.length+" ภาพสำเร็จ โดยประวัติและคะแนนยังอยู่";
-  }catch(error){console.error(error);$("cleanupPreview").textContent="ลบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
-  finally{button.textContent="ลบภาพ";await findCleanupCandidates();}
+  }catch(error){
+    console.error(error);
+    $("cleanupPreview").textContent="ลบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+    button.disabled=false;
+  } finally {
+    button.textContent="ลบภาพ";
+  }
 });
 
 const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
