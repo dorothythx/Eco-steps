@@ -1,1101 +1,207 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Eco Steps - Admin Review</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    :root {
-      --forest: #1b4332;
-      --pine: #2d6a4f;
-      --leaf: #52b788;
-      --leaf-light: #95d5b2;
-      --mint: #d8f3dc;
-      --cream: #f8f5e9;
-      --sun-soft: #fff4bd;
-      --muted: #6b7c72;
-      --white: #ffffff;
-      --danger: #c85c5c;
-
-      --shadow-sm: 0 4px 12px rgba(27, 67, 50, .07);
-      --shadow-md: 0 12px 28px rgba(27, 67, 50, .10);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
-      color: var(--forest);
-
-      background:
-        radial-gradient(
-          circle at 8% 12%,
-          rgba(149, 213, 178, .28) 0 70px,
-          transparent 71px
-        ),
-        radial-gradient(
-          circle at 92% 88%,
-          rgba(244, 211, 94, .18) 0 90px,
-          transparent 91px
-        ),
-        var(--cream);
-    }
-
-    #adminGate {
-      width: min(440px, calc(100% - 32px));
-      margin: 10vh auto;
-      padding: 28px;
-      background: white;
-      border: 1px solid rgba(82, 183, 136, .25);
-      border-radius: 22px;
-      box-shadow: var(--shadow-md);
-    }
-    #adminGate h1 { margin-top: 0; font-size: 1.5rem; }
-    #adminGate label { display:block; margin: 14px 0 6px; font-weight:700; }
-    #adminGate input { width:100%; padding:12px; border:1px solid #cbd8cf; border-radius:10px; font:inherit; }
-    #adminGate button { width:100%; margin-top:16px; background:var(--pine); color:white; }
-    #gateMessage { color:var(--muted); line-height:1.6; }
-    #adminGate[hidden] { display:none !important; }
-    .container { display:none; }
-    body.admin-authorized .container { display:block; }
-
-    .container {
-      width: min(1080px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 42px 0 60px;
-    }
-
-    /* =========================
-       HEADER
-       ========================= */
-
-    .container > h1 {
-      margin: 0;
-      text-align: left;
-      font-size: clamp(1.8rem, 4vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: -.5px;
-    }
-
-    #loading {
-      margin: 8px 0 28px;
-      color: var(--muted);
-      font-size: .95rem;
-    }
-
-    /* =========================
-       SUBMISSION CARD
-       ========================= */
-
-    .submission {
-      position: relative;
-
-      margin: 18px 0;
-      padding: 24px;
-
-      background: var(--white);
-      border: 1px solid rgba(82, 183, 136, .18);
-      border-radius: 24px;
-
-      box-shadow: var(--shadow-sm);
-
-      overflow: hidden;
-
-      transition:
-        transform .2s ease,
-        box-shadow .2s ease,
-        border-color .2s ease;
-    }
-
-    .submission:hover {
-      transform: translateY(-4px);
-      border-color: rgba(82, 183, 136, .35);
-      box-shadow: var(--shadow-md);
-    }
-
-    .submission::before {
-      content: "🍃";
-      position: absolute;
-      top: 12px;
-      right: 16px;
-      font-size: 1.7rem;
-      opacity: .25;
-      transform: rotate(15deg);
-    }
-
-    .submission h2 {
-      margin: 0 0 18px;
-      padding-right: 40px;
-
-      color: var(--forest);
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-
-    /* =========================
-       INFO
-       ========================= */
-
-    .info {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-
-      margin: 9px 0;
-
-      color: var(--muted);
-      font-size: .92rem;
-      line-height: 1.5;
-    }
-
-    .info b {
-      min-width: 90px;
-      color: var(--forest);
-    }
-
-    /* =========================
-       STATUS
-       ========================= */
-
-    .status {
-      display: inline-flex;
-
-      margin-top: 14px;
-      padding: 6px 11px;
-
-      border-radius: 999px;
-      background: var(--sun-soft);
-      color: var(--forest);
-
-      font-size: .78rem;
-      font-weight: 800;
-    }
-
-    /* =========================
-       EVIDENCE
-       ========================= */
-
-    .evidence {
-      margin-top: 20px;
-      padding: 16px;
-
-      background: #f7fbf8;
-      border: 1px solid rgba(82, 183, 136, .18);
-      border-radius: 18px;
-    }
-
-    .evidence h3 {
-      margin: 0 0 14px;
-
-      font-size: 1rem;
-      color: var(--forest);
-    }
-
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .evidence-item {
-      text-align: center;
-    }
-
-    .evidence-label {
-      margin-bottom: 8px;
-
-      font-size: .8rem;
-      font-weight: 800;
-      color: var(--pine);
-    }
-
-    .evidence-item img {
-      display: block;
-
-      width: 100%;
-      height: 150px;
-
-      object-fit: cover;
-
-      border-radius: 14px;
-      border: 1px solid rgba(82, 183, 136, .2);
-
-      cursor: pointer;
-
-      transition:
-        transform .2s ease,
-        box-shadow .2s ease;
-    }
-
-    .evidence-item img:hover {
-      transform: scale(1.02);
-
-      box-shadow:
-        0 6px 16px rgba(27, 67, 50, .15);
-    }
-
-    .no-image {
-      height: 150px;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      border-radius: 14px;
-
-      background: #eef5f0;
-      color: var(--muted);
-
-      font-size: .85rem;
-    }
-
-    /* =========================
-       BUTTONS
-       ========================= */
-
-    .buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 18px;
-    }
-
-    button {
-      min-height: 44px;
-      padding: 10px 18px;
-
-      border: 0;
-      border-radius: 14px;
-
-      cursor: pointer;
-
-      font-family: inherit;
-      font-size: .88rem;
-      font-weight: 800;
-
-      transition:
-        transform .18s ease,
-        box-shadow .18s ease,
-        opacity .18s ease;
-    }
-
-    button:hover {
-      transform: translateY(-2px);
-    }
-
-    button:active {
-      transform: translateY(0);
-    }
-
-    .approve {
-      background: var(--pine);
-      color: white;
-
-      box-shadow:
-        0 5px 12px rgba(45, 106, 79, .2);
-    }
-
-    .approve:hover {
-      background: var(--forest);
-
-      box-shadow:
-        0 8px 16px rgba(45, 106, 79, .25);
-    }
-
-    .reject {
-      background: #f3f5f3;
-      color: var(--danger);
-
-      border: 1px solid #e4e9e5;
-    }
-
-    .reject:hover {
-      background: #fceeee;
-    }
-
-    .retention-panel {
-      margin: 24px 0;
-      padding: 22px;
-      background: #fff;
-      border: 1px solid rgba(82, 183, 136, .25);
-      border-radius: 20px;
-      box-shadow: var(--shadow-sm);
-    }
-    .retention-panel h2 { margin: 0 0 8px; font-size: 1.15rem; }
-    .retention-panel p { color: var(--muted); line-height: 1.6; }
-    .retention-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
-    .retention-controls label { display:grid; gap:6px; font-weight:700; }
-    .retention-controls input { min-height:44px; padding:9px 12px; border:1px solid #cbd8cf; border-radius:10px; font:inherit; }
-    #cleanupPreview { margin-top:12px; font-weight:700; color:var(--pine); }
-    #cleanupButton { background:var(--danger); color:white; }
-    #cleanupButton:disabled { opacity:.55; cursor:not-allowed; }
-
-    /* =========================
-       EMPTY STATE
-       ========================= */
-
-    #submissionList > p {
-      margin: 30px 0;
-      padding: 38px 20px;
-
-      text-align: center;
-
-      background: rgba(255,255,255,.8);
-
-      border: 1px dashed var(--leaf-light);
-      border-radius: 22px;
-
-      color: var(--pine);
-      font-weight: 700;
-    }
-
-    /* =========================
-       IMAGE MODAL
-       ========================= */
-
-    .image-modal {
-      display: none;
-
-      position: fixed;
-      z-index: 9999;
-
-      inset: 0;
-
-      padding: 30px;
-
-      background: rgba(0, 0, 0, .75);
-
-      align-items: center;
-      justify-content: center;
-    }
-
-    .image-modal.show {
-      display: flex;
-    }
-
-    .image-modal img {
-      max-width: 90vw;
-      max-height: 85vh;
-
-      object-fit: contain;
-
-      border-radius: 16px;
-
-      box-shadow:
-        0 10px 40px rgba(0, 0, 0, .3);
-    }
-
-    .image-modal-close {
-      position: fixed;
-
-      top: 18px;
-      right: 24px;
-
-      width: 44px;
-      height: 44px;
-
-      padding: 0;
-
-      border-radius: 50%;
-
-      background: white;
-      color: var(--forest);
-
-      font-size: 24px;
-      line-height: 44px;
-      text-align: center;
-    }
-
-    /* =========================
-       DECORATIVE FOOTER
-       ========================= */
-
-    .container::after {
-      content: "🌿  ตรวจสอบภารกิจ • อนุมัติคะแนน • ดูแลก้าวเล็ก ๆ ของนักเรียน  🌱";
-
-      display: block;
-
-      margin-top: 26px;
-      padding: 14px 18px;
-
-      border-radius: 16px;
-
-      background: var(--mint);
-      color: var(--pine);
-
-      font-size: .85rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    /* =========================
-       MOBILE
-       ========================= */
-
-    @media (max-width: 600px) {
-
-      .container {
-        width: min(100% - 22px, 560px);
-        padding: 26px 0 40px;
-      }
-
-      .container > h1 {
-        font-size: 1.65rem;
-      }
-
-      .container::after {
-        font-size: .76rem;
-        line-height: 1.6;
-      }
-
-      .submission {
-        padding: 20px 17px;
-        border-radius: 20px;
-      }
-
-      .submission h2 {
-        font-size: 1.05rem;
-        margin-bottom: 16px;
-      }
-
-      .info {
-        display: block;
-        margin: 10px 0;
-        font-size: .85rem;
-      }
-
-      .info b {
-        display: inline-block;
-        min-width: 76px;
-      }
-
-      .evidence-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-
-      .evidence-item img,
-      .no-image {
-        height: 110px;
-      }
-
-      .buttons {
-        flex-direction: column;
-      }
-
-      button {
-        width: 100%;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eco Steps · Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--forest:#245b43;--green:#438b68;--mint:#e9f5ec;--pale:#f5f8f5;--ink:#24352c;--muted:#829087;--line:#e7eee8;--red:#c95f5f;--shadow:0 12px 34px rgba(31,72,49,.08)}
+*{box-sizing:border-box}body{margin:0;background:#f7faf7;color:var(--ink);font-family:Inter,"Noto Sans Thai",Arial,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0}
+#adminGate{width:min(420px,calc(100% - 32px));margin:12vh auto;padding:28px;background:white;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+#adminGate h1{margin:0 0 8px;color:var(--forest)}#adminGate p{color:var(--muted);line-height:1.6}
+#adminGate label{display:block;margin:14px 0 6px;font-weight:700}#adminGate input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px}
+#adminGate button{margin-top:16px;width:100%;padding:12px;border-radius:12px;background:var(--forest);color:white}
+#adminGate[hidden]{display:none!important}.app{display:none}body.admin-authorized .app{display:block}
+.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1240px)/2))}
+.brand{display:flex;align-items:center;gap:10px;color:var(--forest);font-weight:800;font-size:18px}.brand-mark{width:38px;height:38px;border-radius:13px;background:var(--mint);display:grid;place-items:center;font-size:21px}
+.logout{background:#f2f6f2;color:var(--forest);padding:10px 15px;border-radius:12px;font-weight:700}
+main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:22px}.heading h1{font-size:clamp(24px,3vw,32px);margin:0 0 6px;color:#213b2d}.heading p{margin:0;color:var(--muted);font-size:14px}
+.pending-count{background:var(--mint);color:var(--forest);border-radius:999px;padding:9px 15px;font-weight:800;white-space:nowrap}
+.stats{background:white;border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:28px;box-shadow:var(--shadow)}
+.stats-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.stats-head h2{margin:0;font-size:17px;color:var(--forest)}
+.periods{display:flex;gap:5px;background:#f2f6f2;padding:4px;border-radius:12px}.periods button{padding:8px 13px;border-radius:9px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}.periods button.active{background:white;color:var(--forest);box-shadow:0 2px 7px #1b43320e}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stat{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fcfefc}.stat-label{font-size:13px;color:var(--muted);font-weight:700}.stat-number{font-size:34px;font-weight:800;line-height:1.25;margin-top:5px;color:var(--forest);font-variant-numeric:tabular-nums}.stat.approved .stat-number{color:var(--green)}.stat.rejected .stat-number{color:var(--red)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}.section-head h2{font-size:19px;margin:0;color:var(--forest)}.section-head span{font-size:13px;color:var(--muted)}
+#loading{color:var(--muted);padding:18px 0}
+.submission{background:white;border:1px solid var(--line);border-radius:19px;padding:18px 20px;margin:12px 0;display:grid;grid-template-columns:minmax(145px,1.05fr) minmax(190px,1.25fr) minmax(190px,1.2fr) auto;align-items:center;gap:18px;box-shadow:0 5px 18px rgba(31,72,49,.035)}
+.student{display:flex;align-items:center;gap:12px;min-width:0}.avatar{width:46px;height:46px;border-radius:15px;background:#edf5ee;display:grid;place-items:center;font-size:22px;flex:none}.student strong{display:block;font-size:14px}.student small,.muted{color:var(--muted);font-size:12px}.mission h3{margin:0 0 5px;font-size:14px;color:var(--forest)}.mission p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.evidence{display:flex;gap:8px}.evidence figure{margin:0;flex:1;min-width:0;position:relative}.evidence img,.no-image{display:block;width:100%;height:78px;object-fit:cover;border-radius:11px;background:#f0f5f0}.evidence figcaption{text-align:center;font-size:10px;color:var(--muted);margin-top:4px}.actions{display:flex;flex-direction:column;gap:7px;min-width:94px}.actions button{padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}.approve{background:#e7f5eb;color:#28764d}.reject{background:#fff0ef;color:#bd5555}
+.empty{padding:44px 20px;text-align:center;border:1px dashed #cbded0;border-radius:18px;background:#fff;color:var(--muted)}
+.image-modal{display:none;position:fixed;inset:0;background:#14251dcc;z-index:30;align-items:center;justify-content:center;padding:24px}.image-modal.show{display:flex}.image-modal img{max-width:92vw;max-height:88vh;border-radius:16px}.image-modal button{position:absolute;right:20px;top:18px;border-radius:50%;width:42px;height:42px;background:white;font-size:24px}
+.fab{position:fixed;right:28px;bottom:26px;width:58px;height:58px;border-radius:20px;background:var(--forest);color:white;font-size:25px;box-shadow:0 9px 24px #1b433244;z-index:22}.fab:hover{transform:translateY(-2px)}
+.popup-backdrop{display:none;position:fixed;inset:0;background:#1a30231f;z-index:20}.popup-backdrop.show{display:block}.popup{display:none;position:fixed;right:28px;bottom:96px;width:min(380px,calc(100vw - 28px));max-height:min(78vh,650px);overflow:auto;background:white;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 20px 60px #183b2940;z-index:23}.popup.show{display:block}.popup-head{display:flex;align-items:center;justify-content:space-between}.popup-head h2{margin:0;font-size:18px;color:var(--forest)}.popup-close{width:32px;height:32px;border-radius:10px;background:#f2f6f2;color:var(--forest);font-size:20px}
+.popup p{font-size:13px;color:var(--muted);line-height:1.6}.popup label{display:block;font-weight:700;font-size:13px;margin:14px 0 7px}.popup input{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px}.popup-actions{display:flex;gap:8px;margin-top:12px}.popup-actions button{flex:1;padding:11px 8px;border-radius:11px;font-weight:800;font-size:12px}.secondary{background:#eef5ef;color:var(--forest)}.danger{background:#c95f5f;color:white}#cleanupPreview{font-size:12px;color:var(--forest);font-weight:700;margin-top:12px;line-height:1.5}
+@media(max-width:850px){main{width:min(100% - 28px,680px);margin-top:24px}.submission{grid-template-columns:1fr 1fr;gap:12px}.student{grid-column:1}.mission{grid-column:2}.evidence{grid-column:1}.actions{grid-column:2;flex-direction:row;align-self:center}.actions button{flex:1}.topbar{padding:0 16px}}
+@media(max-width:520px){.heading{align-items:start;flex-direction:column}.stats{padding:16px}.stats-head{align-items:flex-start;flex-direction:column}.stat{padding:14px}.stat-number{font-size:29px}.submission{grid-template-columns:1fr;padding:16px;gap:12px}.student,.mission,.evidence,.actions{grid-column:1}.evidence img,.no-image{height:100px}.actions{flex-direction:row}.actions button{width:50%}.fab{right:18px;bottom:18px}.popup{right:14px;bottom:86px}}
+</style>
 </head>
-
 <body>
-
-  <section id="adminGate">
-    <h1>🔐 Eco Steps Admin</h1>
-    <p id="gateMessage">กำลังตรวจสอบสิทธิ์...</p>
-    <form id="adminLoginForm" hidden>
-      <label for="adminEmail">อีเมลแอดมิน</label>
-      <input id="adminEmail" type="email" autocomplete="username" required>
-      <label for="adminPassword">รหัสผ่าน</label>
-      <input id="adminPassword" type="password" autocomplete="current-password" required>
-      <button type="submit">เข้าสู่ระบบ</button>
-    </form>
-    <button id="adminLogoutBtn" type="button" hidden>ออกจากระบบ</button>
-  </section>
-
-  <div class="container">
-
-    <h1>🌱 Eco Steps Admin Review</h1>
-
-    <p id="loading">กำลังโหลดรายการ...</p>
-
-    <section class="retention-panel" aria-labelledby="retentionTitle">
-      <h2 id="retentionTitle">🧹 จัดการพื้นที่เก็บภาพหลักฐาน</h2>
-      <p>ลบเฉพาะภาพของภารกิจที่ตรวจแล้ว (อนุมัติหรือไม่อนุมัติ) ซึ่งส่งก่อนวันที่ที่เลือก โดยเก็บประวัติภารกิจและคะแนนไว้เหมือนเดิม ภารกิจที่ยังรอตรวจจะไม่ถูกลบ</p>
-      <div class="retention-controls">
-        <label for="cleanupBeforeDate">ลบภาพของภารกิจก่อนวันที่
-          <input id="cleanupBeforeDate" type="date">
-        </label>
-        <button id="previewCleanupButton" type="button">ตรวจสอบจำนวนภาพ</button>
-        <button id="cleanupButton" type="button" disabled>ลบภาพที่เลือก</button>
+<section id="adminGate">
+  <h1>🌱 Eco Steps Admin</h1><p id="gateMessage">กำลังตรวจสอบสิทธิ์...</p>
+  <form id="adminLoginForm" hidden>
+    <label for="adminEmail">อีเมลแอดมิน</label><input id="adminEmail" type="email" autocomplete="username" required>
+    <label for="adminPassword">รหัสผ่าน</label><input id="adminPassword" type="password" autocomplete="current-password" required>
+    <button type="submit">เข้าสู่ระบบ</button>
+  </form>
+  <button id="adminLogoutBtn" type="button" hidden>ออกจากระบบ</button>
+</section>
+<div class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">🌱</span><span>Eco Steps <small style="display:block;font-size:10px;color:#87978c;font-weight:500">Admin Panel</small></span></div><button class="logout" id="topLogout">ออกจากระบบ ↗</button></header>
+  <main>
+    <div class="heading"><div><h1>ตรวจสอบภารกิจใหม่</h1><p>ตรวจสอบและอนุมัติภารกิจของนักเรียนอย่างรวดเร็ว</p></div><div class="pending-count" id="pendingCount">รอตรวจ 0 รายการ</div></div>
+    <section class="stats">
+      <div class="stats-head"><h2>สรุปผลการตรวจภารกิจ</h2><div class="periods" role="group" aria-label="ช่วงเวลาสรุป"><button class="active" data-period="day">วันนี้</button><button data-period="month">เดือนนี้</button><button data-period="year">ปีนี้</button></div></div>
+      <div class="stat-grid">
+        <div class="stat approved"><div class="stat-label">อนุมัติแล้ว</div><div class="stat-number" id="approvedCount">—</div></div>
+        <div class="stat rejected"><div class="stat-label">ไม่อนุมัติ</div><div class="stat-number" id="rejectedCount">—</div></div>
       </div>
-      <div id="cleanupPreview" role="status">เลือกวันที่เพื่อดูจำนวนรายการก่อนลบ</div>
     </section>
-
-    <div id="submissionList"></div>
-
-  </div>
-
-  <!-- IMAGE MODAL -->
-  <div
-    id="imageModal"
-    class="image-modal"
-    onclick="closeImageModal()"
-  >
-    <button
-      class="image-modal-close"
-      onclick="closeImageModal()"
-    >
-      ×
-    </button>
-
-    <img
-      id="modalImage"
-      src=""
-      alt="หลักฐานการทำภารกิจ"
-      onclick="event.stopPropagation()"
-    >
-  </div>
-
-  <script>
-
-    const SUPABASE_URL =
-      "https://yfufehjnyonldcrwoakv.supabase.co";
-
-    const SUPABASE_ANON_KEY =
-      "sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N";
-
-    const supabaseClient =
-      window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY
-      );
-
-
-    // =========================
-    // โหลดภารกิจที่รอตรวจ
-    // =========================
-
-    async function loadSubmissions() {
-
-      const { data, error } =
-        await supabaseClient
-          .from("submissions")
-          .select(`
-            id,
-            description,
-            status,
-            created_at,
-            user_id,
-            mission_id,
-            before_image,
-            after_image,
-
-            profiles!submissions_user_id_fkey (
-              full_name,
-              class_name,
-              student_code
-            ),
-
-            missions (
-              title,
-              points
-            )
-          `)
-          .eq("status", "pending")
-          .order("created_at", {
-            ascending: false
-          });
-
-
-      if (error) {
-
-        console.error(error);
-
-        document.getElementById("loading")
-          .textContent =
-          "โหลดข้อมูลไม่สำเร็จ";
-
-        return;
-      }
-
-
-      document.getElementById("loading")
-        .style.display = "none";
-
-
-      const list =
-        document.getElementById("submissionList");
-
-
-      if (!data || data.length === 0) {
-
-        list.innerHTML =
-          "<p>🎉 ไม่มีภารกิจที่รอตรวจ</p>";
-
-        return;
-      }
-
-
-      list.innerHTML = "";
-
-
-      for (const item of data) {
-        const [beforeImageUrl, afterImageUrl] = await Promise.all([
-          getEvidenceImageUrl(item.before_image),
-          getEvidenceImageUrl(item.after_image)
-        ]);
-
-        const profile = item.profiles;
-        const mission = item.missions;
-
-
-        const card =
-          document.createElement("div");
-
-
-        card.className = "submission";
-
-
-        card.innerHTML = `
-
-          <h2>
-            🌱 ${mission?.title || "ไม่พบชื่อภารกิจ"}
-          </h2>
-
-
-          <div class="info">
-            <b>นักเรียน:</b>
-            ${profile?.full_name || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>ชั้น:</b>
-            ${profile?.class_name || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>รหัส:</b>
-            ${profile?.student_code || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>คำอธิบาย:</b>
-            ${item.description || "-"}
-          </div>
-
-
-          <div class="status">
-            🕐 ${item.status}
-          </div>
-
-
-          <!-- หลักฐาน -->
-
-          <div class="evidence">
-
-            <h3>
-              📸 หลักฐานการทำภารกิจ
-            </h3>
-
-
-            <div class="evidence-grid">
-
-              <!-- ก่อนทำ -->
-
-              <div class="evidence-item">
-
-                <div class="evidence-label">
-                  ก่อนทำ
-                </div>
-
-                ${
-                  beforeImageUrl
-                    ? `
-                      <img
-                        src="${beforeImageUrl}"
-                        alt="ภาพก่อนทำภารกิจ"
-                        onclick="openImageModal(this.src)"
-                      >
-                    `
-                    : `
-                      <div class="no-image">
-                        ไม่มีรูป
-                      </div>
-                    `
-                }
-
-              </div>
-
-
-              <!-- หลังทำ -->
-
-              <div class="evidence-item">
-
-                <div class="evidence-label">
-                  หลังทำ
-                </div>
-
-                ${
-                  afterImageUrl
-                    ? `
-                      <img
-                        src="${afterImageUrl}"
-                        alt="ภาพหลังทำภารกิจ"
-                        onclick="openImageModal(this.src)"
-                      >
-                    `
-                    : `
-                      <div class="no-image">
-                        ไม่มีรูป
-                      </div>
-                    `
-                }
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-          <!-- ปุ่ม -->
-
-          <div class="buttons">
-
-            <button
-              class="approve"
-              onclick="approveSubmission('${item.id}')"
-            >
-              ✅ อนุมัติ +5 คะแนน
-            </button>
-
-
-            <button
-              class="reject"
-              onclick="rejectSubmission('${item.id}')"
-            >
-              ❌ ไม่อนุมัติ
-            </button>
-
-          </div>
-
-        `;
-
-
-        list.appendChild(card);
-      }
-    }
-
-    async function getEvidenceImageUrl(value) {
-      if (!value) return null;
-      if (value.startsWith("data:image/") || value.startsWith("https://")) return value;
-      const { data, error } = await supabaseClient.storage
-        .from("mission-evidence")
-        .createSignedUrl(value, 60 * 60);
-      if (error) {
-        console.error("เปิดภาพหลักฐานไม่สำเร็จ:", error);
-        return null;
-      }
-      return data?.signedUrl || null;
-    }
-
-
-    // =========================
-    // เปิดรูปใหญ่
-    // =========================
-
-    function openImageModal(imageUrl) {
-
-      const modal =
-        document.getElementById("imageModal");
-
-      const modalImage =
-        document.getElementById("modalImage");
-
-
-      modalImage.src = imageUrl;
-
-      modal.classList.add("show");
-    }
-
-
-    // =========================
-    // ปิดรูปใหญ่
-    // =========================
-
-    function closeImageModal() {
-
-      const modal =
-        document.getElementById("imageModal");
-
-      const modalImage =
-        document.getElementById("modalImage");
-
-
-      modal.classList.remove("show");
-
-      modalImage.src = "";
-    }
-
-
-    // =========================
-    // อนุมัติ
-    // =========================
-
-    async function approveSubmission(id) {
-
-      const { data, error } =
-        await supabaseClient
-          .rpc("approve_submission", {
-            submission_id: id
-          });
-
-
-      if (error) {
-
-        console.error(error);
-
-        alert("อนุมัติไม่สำเร็จ");
-
-        return;
-      }
-
-
-      if (!data.success) {
-
-        alert(data.message);
-
-        return;
-      }
-
-
-      alert(
-        "อนุมัติสำเร็จ! นักเรียนได้รับ 5 คะแนน 🌱"
-      );
-
-
-      loadSubmissions();
-    }
-
-
-    // =========================
-    // ไม่อนุมัติ
-    // =========================
-
-    async function rejectSubmission(id) {
-
-      const { data, error } =
-        await supabaseClient
-          .rpc("reject_submission", {
-            submission_id: id
-          });
-
-      if (error) {
-        console.error(error);
-        alert("ไม่สามารถปฏิเสธภารกิจได้");
-        return;
-      }
-
-      if (!data.success) {
-        alert(data.message);
-        return;
-      }
-
-      alert("ไม่อนุมัติภารกิจแล้ว");
-      loadSubmissions();
-    }
-
-
-    // =========================
-    // จัดการอายุการเก็บภาพหลักฐาน (ลบเฉพาะภาพ ไม่ลบประวัติ/คะแนน)
-    // =========================
-
-    let cleanupCandidates = [];
-
-    function isStorageEvidencePath(value) {
-      return !!value && !value.startsWith("data:image/") && !value.startsWith("https://");
-    }
-
-    async function findCleanupCandidates() {
-      const dateValue = document.getElementById("cleanupBeforeDate").value;
-      const preview = document.getElementById("cleanupPreview");
-      const button = document.getElementById("cleanupButton");
-
-      cleanupCandidates = [];
-      button.disabled = true;
-
-      if (!dateValue) {
-        preview.textContent = "กรุณาเลือกวันที่ก่อน";
-        return;
-      }
-
-      // ใช้เวลาเริ่มต้นของวันที่เลือก: รายการที่ส่งก่อนเวลานี้จะเข้าเงื่อนไข
-      const cutoff = new Date(dateValue + "T00:00:00");
-      if (Number.isNaN(cutoff.getTime())) {
-        preview.textContent = "วันที่ไม่ถูกต้อง";
-        return;
-      }
-
-      preview.textContent = "กำลังตรวจสอบรายการ...";
-      const { data, error } = await supabaseClient
-        .from("submissions")
-        .select("id, created_at, status, before_image, after_image")
-        .in("status", ["approved", "rejected"])
-        .lt("created_at", cutoff.toISOString())
-        .limit(1000);
-
-      if (error) {
-        console.error("ตรวจสอบรายการลบภาพไม่สำเร็จ:", error);
-        preview.textContent = "ตรวจสอบไม่สำเร็จ กรุณาลองใหม่";
-        return;
-      }
-
-      cleanupCandidates = (data || []).filter(item =>
-        isStorageEvidencePath(item.before_image) || isStorageEvidencePath(item.after_image)
-      );
-      const imageCount = cleanupCandidates.reduce((sum, item) =>
-        sum + Number(isStorageEvidencePath(item.before_image))
-          + Number(isStorageEvidencePath(item.after_image)), 0);
-
-      preview.textContent = cleanupCandidates.length
-        ? "พบ " + cleanupCandidates.length + " ภารกิจ รวม " + imageCount + " ภาพ ที่เข้าเงื่อนไข (ตรวจได้สูงสุด 1,000 รายการต่อครั้ง)"
-        : "ไม่พบภาพที่เข้าเงื่อนไขในรายการที่ตรวจ";
-      button.disabled = cleanupCandidates.length === 0;
-    }
-
-    document.getElementById("previewCleanupButton").addEventListener("click", findCleanupCandidates);
-    document.getElementById("cleanupBeforeDate").addEventListener("change", () => {
-      cleanupCandidates = [];
-      document.getElementById("cleanupButton").disabled = true;
-      document.getElementById("cleanupPreview").textContent = "กด “ตรวจสอบจำนวนภาพ” ก่อนลบ";
-    });
-
-    document.getElementById("cleanupButton").addEventListener("click", async () => {
-      if (!cleanupCandidates.length) return;
-      const imageCount = cleanupCandidates.reduce((sum, item) =>
-        sum + Number(isStorageEvidencePath(item.before_image))
-          + Number(isStorageEvidencePath(item.after_image)), 0);
-      const confirmed = confirm(
-        "ยืนยันลบภาพหลักฐาน " + imageCount + " ภาพ จาก " + cleanupCandidates.length +
-        " ภารกิจที่ตรวจแล้ว?\n\nระบบจะเก็บประวัติภารกิจและคะแนนไว้ แต่จะไม่สามารถกู้ภาพที่ลบแล้วได้"
-      );
-      if (!confirmed) return;
-
-      const button = document.getElementById("cleanupButton");
-      const preview = document.getElementById("cleanupPreview");
-      button.disabled = true;
-      button.textContent = "กำลังลบภาพ...";
-
-      try {
-        const paths = cleanupCandidates.flatMap(item =>
-          [item.before_image, item.after_image].filter(isStorageEvidencePath)
-        );
-
-        // ลบผ่าน Supabase Storage API ตามสิทธิ์แอดมิน ไม่ลบแถวใน storage.objects ด้วย SQL
-        const { error: storageError } = await supabaseClient.storage
-          .from("mission-evidence")
-          .remove(paths);
-        if (storageError) throw storageError;
-
-        const ids = cleanupCandidates.map(item => item.id);
-        const { error: updateError } = await supabaseClient
-          .from("submissions")
-          .update({ before_image: null, after_image: null })
-          .in("id", ids)
-          .in("status", ["approved", "rejected"]);
-        if (updateError) {
-          throw new Error("ลบไฟล์แล้ว แต่ล้าง path ในประวัติไม่สำเร็จ: " + updateError.message);
-        }
-
-        preview.textContent = "ลบภาพหลักฐานสำเร็จ " + imageCount + " ภาพ — ประวัติภารกิจและคะแนนยังอยู่";
-        cleanupCandidates = [];
-        await findCleanupCandidates();
-      } catch (error) {
-        console.error("ลบภาพหลักฐานไม่สำเร็จ:", error);
-        preview.textContent = "ลบไม่สำเร็จ: " + (error.message || "เกิดข้อผิดพลาด");
-      } finally {
-        button.textContent = "ลบภาพที่เลือก";
-        button.disabled = cleanupCandidates.length === 0;
-      }
-    });
-
-
-    // =========================
-    // เริ่มโหลดข้อมูล
-    // =========================
-
-    const gate = document.getElementById("adminGate");
-    const gateMessage = document.getElementById("gateMessage");
-    const adminLoginForm = document.getElementById("adminLoginForm");
-    const adminLogoutBtn = document.getElementById("adminLogoutBtn");
-
-    function showGate(message, showLogin = false, showLogout = false) {
-      document.body.classList.remove("admin-authorized");
-      gate.hidden = false;
-      gateMessage.textContent = message;
-      adminLoginForm.hidden = !showLogin;
-      adminLogoutBtn.hidden = !showLogout;
-    }
-
-    async function verifyAdminAndLoad() {
-      showGate("กำลังตรวจสอบบัญชี...");
-      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-      if (sessionError) {
-        showGate("ตรวจสอบเซสชันไม่สำเร็จ กรุณาโหลดหน้าใหม่");
-        return;
-      }
-
-      const user = sessionData?.session?.user;
-      if (!user || user.is_anonymous) {
-        showGate("กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน", true);
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabaseClient
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError) {
-        console.error("ตรวจสอบสิทธิ์แอดมินไม่สำเร็จ:", profileError);
-        showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของตาราง profiles");
-        return;
-      }
-
-      if (profile?.role !== "admin") {
-        showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน จึงไม่สามารถเปิดหน้าตรวจภารกิจได้", false, true);
-        return;
-      }
-
-      gate.hidden = true;
-      document.body.classList.add("admin-authorized");
-      loadSubmissions();
-    }
-
-    adminLoginForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const email = document.getElementById("adminEmail").value.trim();
-      const password = document.getElementById("adminPassword").value;
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน", true);
-        return;
-      }
-      await verifyAdminAndLoad();
-    });
-
-    adminLogoutBtn.addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
-      showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน", true);
-    });
-
-    verifyAdminAndLoad();
-
-  </script>
-
+    <div class="section-head"><h2>ภารกิจที่รอการตรวจสอบ</h2><span>แสดงเฉพาะรายการที่ยังรอตรวจ</span></div>
+    <p id="loading">กำลังโหลดรายการ...</p><div id="submissionList"></div>
+  </main>
+</div>
+<button class="fab" id="adminFab" type="button" aria-label="เปิดเครื่องมือแอดมิน">☰</button>
+<div class="popup-backdrop" id="popupBackdrop"></div>
+<section class="popup" id="adminPopup" aria-label="เครื่องมือแอดมิน">
+  <div class="popup-head"><h2>เครื่องมือแอดมิน</h2><button class="popup-close" id="closePopup" type="button">×</button></div>
+  <p>จัดการภาพหลักฐานเก่าได้ที่นี่ ระบบจะเก็บประวัติภารกิจและคะแนนไว้ และลบเฉพาะภาพของรายการที่ตรวจแล้วเท่านั้น</p>
+  <label for="cleanupBeforeDate">ลบภาพภารกิจที่ส่งก่อนวันที่</label><input id="cleanupBeforeDate" type="date">
+  <div class="popup-actions"><button class="secondary" id="previewCleanupButton" type="button">ตรวจสอบจำนวน</button><button class="danger" id="cleanupButton" type="button" disabled>ลบภาพ</button></div>
+  <div id="cleanupPreview" role="status">เลือกวันที่แล้วกดตรวจสอบจำนวนภาพ</div>
+</section>
+<div id="imageModal" class="image-modal" onclick="closeImageModal()"><button onclick="closeImageModal()">×</button><img id="modalImage" alt="หลักฐานภารกิจ" onclick="event.stopPropagation()"></div>
+<script>
+const SUPABASE_URL="https://yfufehjnyonldcrwoakv.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+let activePeriod="day",cleanupCandidates=[];
+
+function getPeriodRange(period){
+  const now=new Date(),start=new Date(now),end=new Date(now);
+  if(period==="day"){start.setHours(0,0,0,0);end.setDate(end.getDate()+1);end.setHours(0,0,0,0);}
+  if(period==="month"){start.setDate(1);start.setHours(0,0,0,0);end.setMonth(end.getMonth()+1,1);end.setHours(0,0,0,0);}
+  if(period==="year"){start.setMonth(0,1);start.setHours(0,0,0,0);end.setFullYear(end.getFullYear()+1,0,1);end.setHours(0,0,0,0);}
+  return {start:start.toISOString(),end:end.toISOString()};
+}
+async function loadStats(){
+  $("approvedCount").textContent="…";$("rejectedCount").textContent="…";
+  const range=getPeriodRange(activePeriod);
+  const {data,error}=await supabaseClient.from("submissions").select("status,reviewed_at")
+    .in("status",["approved","rejected"]).gte("reviewed_at",range.start).lt("reviewed_at",range.end);
+  if(error){console.error("โหลดสรุปผลไม่สำเร็จ",error);$("approvedCount").textContent="—";$("rejectedCount").textContent="—";return;}
+  $("approvedCount").textContent=(data||[]).filter(x=>x.status==="approved").length.toLocaleString("th-TH");
+  $("rejectedCount").textContent=(data||[]).filter(x=>x.status==="rejected").length.toLocaleString("th-TH");
+}
+document.querySelectorAll("[data-period]").forEach(button=>button.addEventListener("click",()=>{
+  activePeriod=button.dataset.period;
+  document.querySelectorAll("[data-period]").forEach(x=>x.classList.toggle("active",x===button));
+  loadStats();
+}));
+function isStoragePath(value){return !!value&&!value.startsWith("data:image/")&&!value.startsWith("https://");}
+async function getEvidenceImageUrl(value){
+  if(!value)return null;if(value.startsWith("data:image/")||value.startsWith("https://"))return value;
+  const {data,error}=await supabaseClient.storage.from("mission-evidence").createSignedUrl(value,3600);
+  if(error){console.error("เปิดภาพไม่สำเร็จ",error);return null;}return data?.signedUrl||null;
+}
+async function loadSubmissions(){
+  $("loading").style.display="block";$("loading").textContent="กำลังโหลดรายการ...";
+  const {data,error}=await supabaseClient.from("submissions").select(`
+    id,description,status,created_at,user_id,mission_id,before_image,after_image,
+    profiles!submissions_user_id_fkey(full_name,class_name,student_code),
+    missions(title,points)`).eq("status","pending").order("created_at",{ascending:false});
+  if(error){console.error(error);$("loading").textContent="โหลดข้อมูลไม่สำเร็จ";return;}
+  $("loading").style.display="none";$("pendingCount").textContent="รอตรวจ "+(data?.length||0)+" รายการ";
+  const list=$("submissionList");list.innerHTML="";
+  if(!data?.length){list.innerHTML='<div class="empty">🎉 ไม่มีภารกิจที่รอการตรวจสอบ</div>';return;}
+  for(const item of data){
+    const [before,after]=await Promise.all([getEvidenceImageUrl(item.before_image),getEvidenceImageUrl(item.after_image)]);
+    const p=item.profiles||{},m=item.missions||{};
+    const card=document.createElement("article");card.className="submission";
+    const student=document.createElement("div");student.className="student";
+    student.innerHTML='<div class="avatar">🌿</div><div><strong></strong><small></small></div>';
+    student.querySelector("strong").textContent=p.full_name||"ไม่ระบุชื่อ";
+    student.querySelector("small").textContent=(p.class_name||"")+" · "+new Date(item.created_at).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
+    const mission=document.createElement("div");mission.className="mission";
+    const title=document.createElement("h3");title.textContent=m.title||"ภารกิจ";const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";mission.append(title,desc);
+    const evidence=document.createElement("div");evidence.className="evidence";
+    [["ก่อนทำ",before],["หลังทำ",after]].forEach(([label,url])=>{const fig=document.createElement("figure");if(url){const image=document.createElement("img");image.src=url;image.alt=label;image.addEventListener("click",()=>openImageModal(url));fig.append(image);}else{const blank=document.createElement("div");blank.className="no-image";fig.append(blank);}const cap=document.createElement("figcaption");cap.textContent=label;fig.append(cap);evidence.append(fig);});
+    const actions=document.createElement("div");actions.className="actions";
+    const yes=document.createElement("button");yes.className="approve";yes.textContent="✓ อนุมัติ";yes.addEventListener("click",()=>approveSubmission(item.id));
+    const no=document.createElement("button");no.className="reject";no.textContent="× ไม่อนุมัติ";no.addEventListener("click",()=>rejectSubmission(item.id));actions.append(yes,no);
+    card.append(student,mission,evidence,actions);list.append(card);
+  }
+}
+async function approveSubmission(id){
+  const {data,error}=await supabaseClient.rpc("approve_submission",{submission_id:id});
+  if(error){console.error(error);alert("อนุมัติไม่สำเร็จ");return;}
+  if(!data?.success){alert(data?.message||"อนุมัติไม่สำเร็จ");return;}
+  alert("อนุมัติสำเร็จ! นักเรียนได้รับคะแนน 🌱");await Promise.all([loadSubmissions(),loadStats()]);
+}
+async function rejectSubmission(id){
+  const {data,error}=await supabaseClient.rpc("reject_submission",{submission_id:id});
+  if(error){console.error(error);alert("ไม่สามารถปฏิเสธภารกิจได้");return;}
+  if(!data?.success){alert(data?.message||"ไม่สามารถปฏิเสธภารกิจได้");return;}
+  alert("ไม่อนุมัติภารกิจแล้ว");await Promise.all([loadSubmissions(),loadStats()]);
+}
+function openImageModal(url){$("modalImage").src=url;$("imageModal").classList.add("show");}
+function closeImageModal(){$("imageModal").classList.remove("show");$("modalImage").src="";}
+function openPopup(){$("adminPopup").classList.add("show");$("popupBackdrop").classList.add("show");}
+function closePopup(){$("adminPopup").classList.remove("show");$("popupBackdrop").classList.remove("show");}
+$("adminFab").addEventListener("click",openPopup);$("closePopup").addEventListener("click",closePopup);$("popupBackdrop").addEventListener("click",closePopup);
+
+async function findCleanupCandidates(){
+  const date=$("cleanupBeforeDate").value;$("cleanupButton").disabled=true;cleanupCandidates=[];
+  if(!date){$("cleanupPreview").textContent="กรุณาเลือกวันที่ก่อน";return;}
+  const cutoff=new Date(date+"T00:00:00");
+  $("cleanupPreview").textContent="กำลังตรวจสอบ...";
+  const {data,error}=await supabaseClient.from("submissions").select("id,created_at,status,before_image,after_image")
+    .in("status",["approved","rejected"]).lt("created_at",cutoff.toISOString()).limit(1000);
+  if(error){console.error(error);$("cleanupPreview").textContent="ตรวจสอบไม่สำเร็จ: "+error.message;return;}
+  cleanupCandidates=(data||[]).filter(x=>isStoragePath(x.before_image)||isStoragePath(x.after_image));
+  const count=cleanupCandidates.reduce((n,x)=>n+Number(isStoragePath(x.before_image))+Number(isStoragePath(x.after_image)),0);
+  $("cleanupPreview").textContent=cleanupCandidates.length?"พบ "+cleanupCandidates.length+" ภารกิจ รวม "+count+" ภาพ (ตรวจสูงสุด 1,000 รายการ)":"ไม่พบภาพที่เข้าเงื่อนไข";
+  $("cleanupButton").disabled=!count;
+}
+$("previewCleanupButton").addEventListener("click",findCleanupCandidates);
+$("cleanupBeforeDate").addEventListener("change",()=>{cleanupCandidates=[];$("cleanupButton").disabled=true;$("cleanupPreview").textContent="กดตรวจสอบจำนวนภาพก่อนลบ";});
+$("cleanupButton").addEventListener("click",async()=>{
+  if(!cleanupCandidates.length)return;
+  const paths=cleanupCandidates.flatMap(x=>[x.before_image,x.after_image].filter(isStoragePath));
+  const ids=cleanupCandidates.map(x=>x.id);
+  if(!confirm("ยืนยันลบภาพหลักฐาน "+paths.length+" ภาพจาก "+ids.length+" ภารกิจ? ประวัติและคะแนนจะยังคงอยู่"))return;
+  const button=$("cleanupButton");button.disabled=true;button.textContent="กำลังลบ...";
+  try{
+    const {error:storageError}=await supabaseClient.storage.from("mission-evidence").remove(paths);
+    if(storageError)throw storageError;
+    const {data,error:clearError}=await supabaseClient.rpc("admin_clear_submission_evidence",{submission_ids:ids});
+    if(clearError)throw clearError;
+    if(!data?.success)throw new Error("ไม่สามารถอัปเดตประวัติภาพได้");
+    cleanupCandidates=[];$("cleanupPreview").textContent="ลบภาพ "+paths.length+" ภาพสำเร็จ โดยประวัติและคะแนนยังอยู่";
+  }catch(error){console.error(error);$("cleanupPreview").textContent="ลบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
+  finally{button.textContent="ลบภาพ";await findCleanupCandidates();}
+});
+
+const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
+function showGate(message,showLogin=false,showLogout=false){document.body.classList.remove("admin-authorized");gate.hidden=false;gateMessage.textContent=message;loginForm.hidden=!showLogin;logoutBtn.hidden=!showLogout;}
+async function verifyAdminAndLoad(){
+  showGate("กำลังตรวจสอบบัญชี...");
+  const {data:sessionData,error}=await supabaseClient.auth.getSession();
+  if(error){showGate("ตรวจสอบเซสชันไม่สำเร็จ กรุณาโหลดหน้าใหม่");return;}
+  const user=sessionData?.session?.user;
+  if(!user||user.is_anonymous){showGate("กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);return;}
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(profileError){console.error(profileError);showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของ profiles");return;}
+  if(profile?.role!=="admin"){showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน",false,true);return;}
+  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats()]);
+}
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล",true);return;}await verifyAdminAndLoad();});
+async function logout(){await supabaseClient.auth.signOut();showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);}
+logoutBtn.addEventListener("click",logout);$("topLogout").addEventListener("click",logout);
+verifyAdminAndLoad();
+</script>
 </body>
 </html>
