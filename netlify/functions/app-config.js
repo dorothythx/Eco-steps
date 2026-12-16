@@ -1,13 +1,23 @@
-// Public client configuration only. Never expose Supabase service-role secrets here.
+// Netlify resolves environment variables using the active deploy context.
+// Set SUPABASE_URL and SUPABASE_ANON_KEY separately for Deploy Previews and Production.
+// Only the public anon/publishable key is exposed to the browser; never use service_role here.
 exports.handler = async () => {
+  const context = process.env.CONTEXT || "unknown";
   const supabaseUrl = process.env.SUPABASE_URL || "";
   const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || "";
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return { statusCode: 503, headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" }, body: "window.ECO_STEPS_CONFIG = null;" };
-  }
+  const configured = Boolean(supabaseUrl && supabaseAnonKey);
+
   return {
     statusCode: 200,
-    headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" },
-    body: "window.ECO_STEPS_CONFIG = " + JSON.stringify({ supabaseUrl, supabaseAnonKey }) + ";"
+    headers: {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "no-store"
+    },
+    body: "window.ECO_STEPS_CONFIG = " + JSON.stringify({
+      context,
+      supabaseUrl: configured ? supabaseUrl : "",
+      supabaseAnonKey: configured ? supabaseAnonKey : "",
+      configured
+    }) + ";"
   };
 };
