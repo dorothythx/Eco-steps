@@ -1022,6 +1022,7 @@ function setAuthMode(mode) {
 async function handleAuthSubmit() {
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
+  const submitButton = document.getElementById("authSubmitBtn");
   const isReset = authMode === "reset";
 
   if (isReset) {
@@ -1056,7 +1057,6 @@ async function handleAuthSubmit() {
   const fullName = document.getElementById("loginFullName").value.trim();
   const className = document.getElementById("loginClass").value.trim();
   const studentCode = document.getElementById("loginStudentCode").value.trim();
-  const submitButton = document.getElementById("authSubmitBtn");
 
   if (!email || !password) {
     alert("กรุณากรอกอีเมลและรหัสผ่าน");
