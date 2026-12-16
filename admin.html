@@ -49,6 +49,24 @@
         var(--cream);
     }
 
+    #adminGate {
+      width: min(440px, calc(100% - 32px));
+      margin: 10vh auto;
+      padding: 28px;
+      background: white;
+      border: 1px solid rgba(82, 183, 136, .25);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    #adminGate h1 { margin-top: 0; font-size: 1.5rem; }
+    #adminGate label { display:block; margin: 14px 0 6px; font-weight:700; }
+    #adminGate input { width:100%; padding:12px; border:1px solid #cbd8cf; border-radius:10px; font:inherit; }
+    #adminGate button { width:100%; margin-top:16px; background:var(--pine); color:white; }
+    #gateMessage { color:var(--muted); line-height:1.6; }
+    #adminGate[hidden] { display:none !important; }
+    .container { display:none; }
+    body.admin-authorized .container { display:block; }
+
     .container {
       width: min(1080px, calc(100% - 32px));
       margin: 0 auto;
@@ -464,6 +482,19 @@
 
 <body>
 
+  <section id="adminGate">
+    <h1>🔐 Eco Steps Admin</h1>
+    <p id="gateMessage">กำลังตรวจสอบสิทธิ์...</p>
+    <form id="adminLoginForm" hidden>
+      <label for="adminEmail">อีเมลแอดมิน</label>
+      <input id="adminEmail" type="email" autocomplete="username" required>
+      <label for="adminPassword">รหัสผ่าน</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" required>
+      <button type="submit">เข้าสู่ระบบ</button>
+    </form>
+    <button id="adminLogoutBtn" type="button" hidden>ออกจากระบบ</button>
+  </section>
+
   <div class="container">
 
     <h1>🌱 Eco Steps Admin Review</h1>
@@ -843,7 +874,73 @@
     // เริ่มโหลดข้อมูล
     // =========================
 
-    loadSubmissions();
+    const gate = document.getElementById("adminGate");
+    const gateMessage = document.getElementById("gateMessage");
+    const adminLoginForm = document.getElementById("adminLoginForm");
+    const adminLogoutBtn = document.getElementById("adminLogoutBtn");
+
+    function showGate(message, showLogin = false, showLogout = false) {
+      document.body.classList.remove("admin-authorized");
+      gate.hidden = false;
+      gateMessage.textContent = message;
+      adminLoginForm.hidden = !showLogin;
+      adminLogoutBtn.hidden = !showLogout;
+    }
+
+    async function verifyAdminAndLoad() {
+      showGate("กำลังตรวจสอบบัญชี...");
+      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+      if (sessionError) {
+        showGate("ตรวจสอบเซสชันไม่สำเร็จ กรุณาโหลดหน้าใหม่");
+        return;
+      }
+
+      const user = sessionData?.session?.user;
+      if (!user || user.is_anonymous) {
+        showGate("กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน", true);
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("ตรวจสอบสิทธิ์แอดมินไม่สำเร็จ:", profileError);
+        showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของตาราง profiles");
+        return;
+      }
+
+      if (profile?.role !== "admin") {
+        showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน จึงไม่สามารถเปิดหน้าตรวจภารกิจได้", false, true);
+        return;
+      }
+
+      gate.hidden = true;
+      document.body.classList.add("admin-authorized");
+      loadSubmissions();
+    }
+
+    adminLoginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน", true);
+        return;
+      }
+      await verifyAdminAndLoad();
+    });
+
+    adminLogoutBtn.addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน", true);
+    });
+
+    verifyAdminAndLoad();
 
   </script>
 
