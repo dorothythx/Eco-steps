@@ -1,34 +1,39 @@
 # ECO-STEPS Production Release Checklist
 
-Prepared on `feature/email-password-auth`. Do not merge this branch or publish Production until the owner explicitly approves the final release.
+Prepared on `feature/email-password-auth`. Production is not live until the owner completes the external dashboard steps and explicitly approves merging.
 
-## Critical configuration finding
+## 1. Netlify environment variables
 
-The current frontend files (`script.js`, `green-knowledge.js`, and `admin.html`) still contain the Staging Supabase project URL and publishable key. Production must not be published until these references are changed to a dedicated Production Supabase project, or replaced with a deploy-context configuration mechanism. Do not use the Staging project for public Production data.
+In Netlify → Site configuration → Environment variables, create these two variables with context-specific values:
 
-## Netlify
-
-Set separate deploy-context environment variables for Deploy Previews and Production:
 - `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (publishable/anon key only)
+- `SUPABASE_ANON_KEY` (public anon/publishable key only; never use a service_role key)
 
-The current frontend does not yet consume these variables automatically. A code change is required before they will take effect. Never expose a service-role key to browser code.
+Set the **Deploy Preview** context to the existing Staging Supabase project so previews keep using test data. Set the **Production** context to a separate Production Supabase project. Netlify resolves the correct values for each deploy context through `/.netlify/functions/app-config.js`.
 
-## Production Supabase preparation
+If Production variables are missing, the frontend intentionally refuses to fall back to Staging. This prevents real visitors from accidentally writing into the test database.
 
-Create/select the intended Production project and take a backup before applying schema changes. The following scripts are incremental migrations, not a complete database bootstrap:
-1. Confirm the core schema, auth triggers, roles, RPCs, and `is_admin()` already exist and match the application.
+## 2. Production Supabase project
+
+Create/select a separate Production project in Supabase. Do not use the Staging project. Before applying SQL, verify the project name and URL in the Supabase dashboard and take a backup.
+
+The following scripts are incremental migrations, not a complete database bootstrap:
+1. Confirm the core schema, auth triggers, roles, RPCs, and `is_admin()` already exist and match the app.
 2. `supabase/storage-setup.sql` — private mission evidence bucket and Storage RLS.
 3. `supabase/admin-dashboard-setup.sql` — review timestamps and admin evidence-path cleanup RPCs.
 4. `supabase/contact-form-setup.sql` — contact form table and RLS.
 
-Run only after confirming the SQL Editor is connected to the Production project. Do not run these scripts against a project missing the core schema/functions.
+Run each script only in the verified Production project's SQL Editor. Do not run these against a project missing the core schema/functions. Create the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
 
-## Supabase Auth URLs
+## 3. Supabase Auth URLs
 
-Production Site URL should be `https://eco-steps-th.netlify.app`, with the production redirect URL(s) explicitly allow-listed. Keep Deploy Preview URLs in the Staging project's allow-list.
+In the Production project's Authentication URL Configuration:
+- Site URL: `https://eco-steps-th.netlify.app`
+- Add the exact production redirect URLs used by the app.
 
-## Final smoke test
+Keep Deploy Preview redirect URLs in the Staging project's allow-list.
+
+## 4. Final smoke test
 
 - Sign up, sign in, sign out, and password recovery/redirects.
 - Submit a mission with both evidence images; confirm Storage paths, admin review, points, and signed-image display.
@@ -36,8 +41,8 @@ Production Site URL should be `https://eco-steps-th.netlify.app`, with the produ
 - Verify pending-only admin queue, daily/monthly/yearly totals, and admin popup.
 - Load Green Knowledge RSS, submit the contact form, and confirm admins can view messages.
 - Check Marketplace, profile/avatar selection, mobile layout, and Footer logos/links.
-- Confirm no service-role secret is delivered to the browser.
+- Confirm no service-role secret is delivered to browser code.
 
-## External dashboard actions still required
+## External actions still required
 
-Production Supabase project configuration and SQL execution, Netlify environment variables, and real-device/browser smoke tests require an authorized project owner in the respective dashboards. No Production or `main` changes have been made as part of this checklist.
+Production Supabase project creation/settings and SQL execution, Netlify environment variables, and real-device/browser smoke tests require an authorized owner in those dashboards. No changes to `main`, no merge, and no Production deploy are made by this checklist.
