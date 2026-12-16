@@ -756,6 +756,9 @@ if (!selectedMission || !selectedMission.dbId) {
 
   /* ---------------- Profile ---------------- */
   function renderProfile() {
+    const adminLink = $("#adminDashboardLink");
+    if (adminLink) adminLink.hidden = currentProfile?.role !== "admin";
+
     // --- ข้อมูลจริงจาก Supabase (profiles table) ---
     if (currentProfile) {
       if (currentProfile.full_name) {
