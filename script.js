@@ -580,7 +580,7 @@ async function loadMissionsFromSupabase() {
     $("#afterPreview").innerHTML = `<span class="preview__placeholder">ยังไม่มีรูป</span>`;
   }
 
-  const MAX_SOURCE_IMAGE_SIZE = 8 * 1024 * 1024;
+  const MAX_SOURCE_IMAGE_SIZE = 15 * 1024 * 1024;
   const MAX_COMPRESSED_IMAGE_SIZE = 1024 * 1024;
   const EVIDENCE_BUCKET = "mission-evidence";
 
@@ -594,7 +594,7 @@ async function loadMissionsFromSupabase() {
         return;
       }
       if (file.size > MAX_SOURCE_IMAGE_SIZE) {
-        alert("รูปภาพมีขนาดใหญ่เกิน 8 MB กรุณาเลือกรูปที่มีขนาดเล็กลง");
+        alert("รูปภาพมีขนาดใหญ่เกิน 15 MB กรุณาเลือกรูปที่มีขนาดเล็กลง");
         inputEl.value = "";
         return;
       }
