@@ -240,15 +240,9 @@ $("cleanupButton").addEventListener("click",async()=>{
       }
       if(remaining.length)throw new Error("ยังพบไฟล์ใน Bucket หลังสั่งลบ "+remaining.length+" ภาพ จึงยังไม่ล้างประวัติภาพ");
     }
-    const {data:reviewed,error:reviewError}=await supabaseClient.from("submissions")
-      .select("id").in("status",["approved","rejected"]);
-    if(reviewError)throw reviewError;
-    const ids=(reviewed||[]).map(x=>x.id);
-    if(ids.length){
-      const {data,error}=await supabaseClient.rpc("admin_clear_submission_evidence",{submission_ids:ids});
-      if(error)throw error;
-      if(!data?.success)throw new Error("ล้าง path ในประวัติไม่สำเร็จ");
-    }
+    const {data,error}=await supabaseClient.rpc("admin_clear_evidence_paths",{evidence_paths:paths});
+    if(error)throw error;
+    if(!data?.success)throw new Error("ล้าง path ในประวัติไม่สำเร็จ");
     cleanupCandidates=[];$("cleanupPreview").textContent="ยืนยันแล้วว่าไฟล์ที่เลือกไม่อยู่ใน Bucket อีกต่อไป ประวัติภารกิจและคะแนนยังอยู่";
   }catch(error){
     console.error("ลบภาพหลักฐานไม่สำเร็จ",error);
