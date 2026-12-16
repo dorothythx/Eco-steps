@@ -320,6 +320,23 @@
       background: #fceeee;
     }
 
+    .retention-panel {
+      margin: 24px 0;
+      padding: 22px;
+      background: #fff;
+      border: 1px solid rgba(82, 183, 136, .25);
+      border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .retention-panel h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .retention-panel p { color: var(--muted); line-height: 1.6; }
+    .retention-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+    .retention-controls label { display:grid; gap:6px; font-weight:700; }
+    .retention-controls input { min-height:44px; padding:9px 12px; border:1px solid #cbd8cf; border-radius:10px; font:inherit; }
+    #cleanupPreview { margin-top:12px; font-weight:700; color:var(--pine); }
+    #cleanupButton { background:var(--danger); color:white; }
+    #cleanupButton:disabled { opacity:.55; cursor:not-allowed; }
+
     /* =========================
        EMPTY STATE
        ========================= */
@@ -500,6 +517,19 @@
     <h1>🌱 Eco Steps Admin Review</h1>
 
     <p id="loading">กำลังโหลดรายการ...</p>
+
+    <section class="retention-panel" aria-labelledby="retentionTitle">
+      <h2 id="retentionTitle">🧹 จัดการพื้นที่เก็บภาพหลักฐาน</h2>
+      <p>ลบเฉพาะภาพของภารกิจที่ตรวจแล้ว (อนุมัติหรือไม่อนุมัติ) ซึ่งส่งก่อนวันที่ที่เลือก โดยเก็บประวัติภารกิจและคะแนนไว้เหมือนเดิม ภารกิจที่ยังรอตรวจจะไม่ถูกลบ</p>
+      <div class="retention-controls">
+        <label for="cleanupBeforeDate">ลบภาพของภารกิจก่อนวันที่
+          <input id="cleanupBeforeDate" type="date">
+        </label>
+        <button id="previewCleanupButton" type="button">ตรวจสอบจำนวนภาพ</button>
+        <button id="cleanupButton" type="button" disabled>ลบภาพที่เลือก</button>
+      </div>
+      <div id="cleanupPreview" role="status">เลือกวันที่เพื่อดูจำนวนรายการก่อนลบ</div>
+    </section>
 
     <div id="submissionList"></div>
 
@@ -877,6 +907,120 @@
       alert("ไม่อนุมัติภารกิจแล้ว");
       loadSubmissions();
     }
+
+
+    // =========================
+    // จัดการอายุการเก็บภาพหลักฐาน (ลบเฉพาะภาพ ไม่ลบประวัติ/คะแนน)
+    // =========================
+
+    let cleanupCandidates = [];
+
+    function isStorageEvidencePath(value) {
+      return !!value && !value.startsWith("data:image/") && !value.startsWith("https://");
+    }
+
+    async function findCleanupCandidates() {
+      const dateValue = document.getElementById("cleanupBeforeDate").value;
+      const preview = document.getElementById("cleanupPreview");
+      const button = document.getElementById("cleanupButton");
+
+      cleanupCandidates = [];
+      button.disabled = true;
+
+      if (!dateValue) {
+        preview.textContent = "กรุณาเลือกวันที่ก่อน";
+        return;
+      }
+
+      // ใช้เวลาเริ่มต้นของวันที่เลือก: รายการที่ส่งก่อนเวลานี้จะเข้าเงื่อนไข
+      const cutoff = new Date(dateValue + "T00:00:00");
+      if (Number.isNaN(cutoff.getTime())) {
+        preview.textContent = "วันที่ไม่ถูกต้อง";
+        return;
+      }
+
+      preview.textContent = "กำลังตรวจสอบรายการ...";
+      const { data, error } = await supabaseClient
+        .from("submissions")
+        .select("id, created_at, status, before_image, after_image")
+        .in("status", ["approved", "rejected"])
+        .lt("created_at", cutoff.toISOString())
+        .limit(1000);
+
+      if (error) {
+        console.error("ตรวจสอบรายการลบภาพไม่สำเร็จ:", error);
+        preview.textContent = "ตรวจสอบไม่สำเร็จ กรุณาลองใหม่";
+        return;
+      }
+
+      cleanupCandidates = (data || []).filter(item =>
+        isStorageEvidencePath(item.before_image) || isStorageEvidencePath(item.after_image)
+      );
+      const imageCount = cleanupCandidates.reduce((sum, item) =>
+        sum + Number(isStorageEvidencePath(item.before_image))
+          + Number(isStorageEvidencePath(item.after_image)), 0);
+
+      preview.textContent = cleanupCandidates.length
+        ? "พบ " + cleanupCandidates.length + " ภารกิจ รวม " + imageCount + " ภาพ ที่เข้าเงื่อนไข (ตรวจได้สูงสุด 1,000 รายการต่อครั้ง)"
+        : "ไม่พบภาพที่เข้าเงื่อนไขในรายการที่ตรวจ";
+      button.disabled = cleanupCandidates.length === 0;
+    }
+
+    document.getElementById("previewCleanupButton").addEventListener("click", findCleanupCandidates);
+    document.getElementById("cleanupBeforeDate").addEventListener("change", () => {
+      cleanupCandidates = [];
+      document.getElementById("cleanupButton").disabled = true;
+      document.getElementById("cleanupPreview").textContent = "กด “ตรวจสอบจำนวนภาพ” ก่อนลบ";
+    });
+
+    document.getElementById("cleanupButton").addEventListener("click", async () => {
+      if (!cleanupCandidates.length) return;
+      const imageCount = cleanupCandidates.reduce((sum, item) =>
+        sum + Number(isStorageEvidencePath(item.before_image))
+          + Number(isStorageEvidencePath(item.after_image)), 0);
+      const confirmed = confirm(
+        "ยืนยันลบภาพหลักฐาน " + imageCount + " ภาพ จาก " + cleanupCandidates.length +
+        " ภารกิจที่ตรวจแล้ว?\n\nระบบจะเก็บประวัติภารกิจและคะแนนไว้ แต่จะไม่สามารถกู้ภาพที่ลบแล้วได้"
+      );
+      if (!confirmed) return;
+
+      const button = document.getElementById("cleanupButton");
+      const preview = document.getElementById("cleanupPreview");
+      button.disabled = true;
+      button.textContent = "กำลังลบภาพ...";
+
+      try {
+        const paths = cleanupCandidates.flatMap(item =>
+          [item.before_image, item.after_image].filter(isStorageEvidencePath)
+        );
+
+        // ลบผ่าน Supabase Storage API ตามสิทธิ์แอดมิน ไม่ลบแถวใน storage.objects ด้วย SQL
+        const { error: storageError } = await supabaseClient.storage
+          .from("mission-evidence")
+          .remove(paths);
+        if (storageError) throw storageError;
+
+        const ids = cleanupCandidates.map(item => item.id);
+        const { error: updateError } = await supabaseClient
+          .from("submissions")
+          .update({ before_image: null, after_image: null })
+          .in("id", ids)
+          .in("status", ["approved", "rejected"]);
+        if (updateError) {
+          throw new Error("ลบไฟล์แล้ว แต่ล้าง path ในประวัติไม่สำเร็จ: " + updateError.message);
+        }
+
+        preview.textContent = "ลบภาพหลักฐานสำเร็จ " + imageCount + " ภาพ — ประวัติภารกิจและคะแนนยังอยู่";
+        cleanupCandidates = [];
+        await findCleanupCandidates();
+      } catch (error) {
+        console.error("ลบภาพหลักฐานไม่สำเร็จ:", error);
+        preview.textContent = "ลบไม่สำเร็จ: " + (error.message || "เกิดข้อผิดพลาด");
+      } finally {
+        button.textContent = "ลบภาพที่เลือก";
+        button.disabled = cleanupCandidates.length === 0;
+      }
+    });
 
 
     // =========================
