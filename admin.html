@@ -52,13 +52,6 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
   <header class="topbar"><div class="brand"><span class="brand-mark">🌱</span><span>Eco Steps <small style="display:block;font-size:10px;color:#87978c;font-weight:500">Admin Panel</small></span></div><button class="logout" id="topLogout">ออกจากระบบ ↗</button></header>
   <main>
     <div class="heading"><div><h1>ตรวจสอบภารกิจใหม่</h1><p>ตรวจสอบและอนุมัติภารกิจของนักเรียนอย่างรวดเร็ว</p></div><div class="pending-count" id="pendingCount">รอตรวจ 0 รายการ</div></div>
-    <section class="stats">
-      <div class="stats-head"><h2>สรุปผลการตรวจภารกิจ</h2><div class="periods" role="group" aria-label="ช่วงเวลาสรุป"><button class="active" data-period="day">วันนี้</button><button data-period="month">เดือนนี้</button><button data-period="year">ปีนี้</button></div></div>
-      <div class="stat-grid">
-        <div class="stat approved"><div class="stat-label">อนุมัติแล้ว</div><div class="stat-number" id="approvedCount">—</div></div>
-        <div class="stat rejected"><div class="stat-label">ไม่อนุมัติ</div><div class="stat-number" id="rejectedCount">—</div></div>
-      </div>
-    </section>
     <div class="section-head"><h2>ภารกิจที่รอการตรวจสอบ</h2><span>แสดงเฉพาะรายการที่ยังรอตรวจ</span></div>
     <p id="loading">กำลังโหลดรายการ...</p><div id="submissionList"></div>
   </main>
@@ -67,6 +60,13 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
 <div class="popup-backdrop" id="popupBackdrop"></div>
 <section class="popup" id="adminPopup" aria-label="เครื่องมือแอดมิน">
   <div class="popup-head"><h2>เครื่องมือแอดมิน</h2><button class="popup-close" id="closePopup" type="button">×</button></div>
+  <section class="stats" style="margin:16px 0 18px;padding:16px">
+    <div class="stats-head"><h2>สรุปผลการตรวจภารกิจ</h2><div class="periods" role="group" aria-label="ช่วงเวลาสรุป"><button class="active" data-period="day">วันนี้</button><button data-period="month">เดือนนี้</button><button data-period="year">ปีนี้</button></div></div>
+    <div class="stat-grid">
+      <div class="stat approved"><div class="stat-label">อนุมัติแล้ว</div><div class="stat-number" id="approvedCount">—</div></div>
+      <div class="stat rejected"><div class="stat-label">ไม่อนุมัติ</div><div class="stat-number" id="rejectedCount">—</div></div>
+    </div>
+  </section>
   <p>จัดการภาพหลักฐานเก่าได้ที่นี่ ระบบจะเก็บประวัติภารกิจและคะแนนไว้ และลบเฉพาะภาพของรายการที่ตรวจแล้วเท่านั้น</p>
   <label for="cleanupBeforeDate">ลบภาพภารกิจที่ส่งก่อนวันที่</label><input id="cleanupBeforeDate" type="date">
   <div class="popup-actions"><button class="secondary" id="previewCleanupButton" type="button">ตรวจสอบจำนวน</button><button class="danger" id="cleanupButton" type="button" disabled>ลบภาพ</button></div>
