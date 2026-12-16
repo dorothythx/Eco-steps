@@ -1689,3 +1689,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .site-footer__bottom{width:min(1120px,100%);margin:28px auto 0;padding-top:15px;border-top:1px solid #527568;text-align:center;color:#c9ddd0;font-size:.75rem}
 @media(max-width:760px){.knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-footer__content{grid-template-columns:1fr}.knowledge-toolbar{flex-direction:column}}
 @media(max-width:520px){.knowledge-grid{grid-template-columns:1fr}.knowledge-feature__icon{font-size:3rem}.knowledge-feature{gap:8px}.knowledge-card{padding:16px}}
+
+/* Footer brand pair, readable headings, and account-bound contact identity */
+.site-footer__brand-logos{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.site-footer__about .site-footer__logo{width:68px;height:68px;object-fit:contain}
+.site-footer__about .site-footer__school-logo{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+.site-footer__about h2,.site-footer__contact h3{color:#fff!important;font-weight:800}
+.site-footer__about h2{margin:4px 0 7px}
+.contact-form input[readonly]{background:#eaf0eb;color:#355448;cursor:not-allowed;border-color:#c9d9ce}
+@media(max-width:520px){.site-footer__brand-logos{gap:12px}.site-footer__about .site-footer__logo{width:60px;height:60px}.site-footer__about .site-footer__school-logo{width:68px;height:68px}}
