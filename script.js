@@ -996,6 +996,7 @@ function setAuthMode(mode) {
   const isReset = mode === "reset";
   const emailField = document.getElementById("loginEmailField");
   if (emailField) emailField.style.display = isReset ? "none" : "";
+  document.getElementById("loginEmail").required = !isReset;
   document.querySelectorAll(".signup-only").forEach(el => {
     el.style.display = isSignup ? "" : "none";
     el.querySelectorAll("input").forEach(input => {
