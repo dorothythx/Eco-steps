@@ -842,30 +842,24 @@
 
     async function rejectSubmission(id) {
 
-      const { error } =
+      const { data, error } =
         await supabaseClient
-          .from("submissions")
-          .update({
-            status: "rejected",
-            reviewed_at:
-              new Date().toISOString()
-          })
-          .eq("id", id);
-
+          .rpc("reject_submission", {
+            submission_id: id
+          });
 
       if (error) {
-
         console.error(error);
-
         alert("ไม่สามารถปฏิเสธภารกิจได้");
-
         return;
       }
 
+      if (!data.success) {
+        alert(data.message);
+        return;
+      }
 
       alert("ไม่อนุมัติภารกิจแล้ว");
-
-
       loadSubmissions();
     }
 
