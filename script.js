@@ -632,6 +632,9 @@ async function loadMissionsFromSupabase() {
       quality -= 0.08;
       blob = await toBlob(quality);
     }
+    if (blob.type !== "image/webp") {
+      throw new Error("เบราว์เซอร์นี้ไม่รองรับการบีบอัดภาพ WebP กรุณาใช้ Chrome, Edge หรือ Safari รุ่นใหม่");
+    }
     if (blob.size > MAX_COMPRESSED_IMAGE_SIZE) {
       throw new Error("รูปภาพยังมีขนาดเกิน 1 MB หลังบีบอัด กรุณาเลือกรูปที่เล็กลง");
     }
@@ -742,7 +745,7 @@ if (!selectedMission || !selectedMission.dbId) {
       openModal("missionSuccessPopup");
     } catch (error) {
       console.error("ส่งภารกิจไม่สำเร็จ:", error);
-      alert("ส่งภารกิจไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+      alert("ส่งภารกิจไม่สำเร็จ: " + (error?.message || "กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"));
       submitCtx.isSubmitting = false;
       submitButton.disabled = false;
       submitButton.textContent = "ส่งภารกิจ 🎉";
