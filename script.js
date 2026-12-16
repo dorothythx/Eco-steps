@@ -3,7 +3,7 @@
 // ===============================
 
 const SUPABASE_URL = "https://yfufehjnyonldcrwoakv.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N";
+const SUPABASE_ANON_KEY = window.ECO_STEPS_CONFIG?.supabaseAnonKey || "sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
