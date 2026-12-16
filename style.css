@@ -1646,3 +1646,46 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   #page-profile .profile-panel-heading h3 { font-size: .92rem; }
   #page-profile .profile-progress-level { font-size: .76rem; }
 }
+
+/* ===== Green Knowledge Hub and school footer ===== */
+#page-knowledge .knowledge-head{margin-bottom:20px}
+.knowledge-head .eyebrow,.knowledge-kicker{color:var(--pine);font-size:.72rem;font-weight:800;letter-spacing:.12em}
+.knowledge-head h1{margin:7px 0;font-size:clamp(1.8rem,4vw,2.6rem)}
+.knowledge-feature{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(22px,4vw,38px);border:1px solid #dfede2;border-radius:24px;background:linear-gradient(120deg,#f0f8f1,#fbfdf9)}
+.knowledge-feature h2{max-width:620px;margin:8px 0;font-size:clamp(1.15rem,2.5vw,1.65rem);color:var(--forest)}
+.knowledge-feature p{max-width:650px;margin:0;color:var(--muted);line-height:1.7}
+.knowledge-feature__icon{font-size:clamp(3.5rem,8vw,6rem)}
+.knowledge-toolbar{display:flex;gap:12px;margin:24px 0 18px}
+.knowledge-search{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--muted)}
+.knowledge-search input{width:100%;min-width:0;padding:12px 0;border:0;outline:0;background:transparent;font:inherit}
+.knowledge-toolbar select,.contact-form input,.contact-form select,.contact-form textarea{min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--forest);font:inherit}
+.knowledge-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.knowledge-meta h2{margin:0;color:var(--forest);font-size:1.2rem}
+.knowledge-meta span,.knowledge-source-note{font-size:.78rem;color:var(--muted)}
+.knowledge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.knowledge-card{display:flex;flex-direction:column;min-width:0;padding:19px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 5px 18px rgba(27,67,50,.04)}
+.knowledge-card__source{font-size:.72rem;font-weight:700;color:var(--pine)}
+.knowledge-card h3{margin:9px 0 12px;font-size:1rem;line-height:1.55;color:var(--forest)}
+.knowledge-card__description{margin:0 0 15px;color:var(--muted);font-size:.84rem;line-height:1.65}
+.knowledge-card__footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid #edf2ed;font-size:.72rem;color:var(--muted)}
+.knowledge-card__link{color:var(--pine);font-weight:800;text-decoration:none;white-space:nowrap}
+.knowledge-card__link:hover{text-decoration:underline}
+.knowledge-empty{grid-column:1/-1;padding:35px;text-align:center;border:1px dashed #cbded0;border-radius:16px;color:var(--muted)}
+.knowledge-source-note{margin-top:14px;line-height:1.6}
+.site-footer{margin-top:60px;padding:40px 24px 18px;background:#173f32;color:#fff}
+.site-footer__inner{width:min(1120px,100%);margin:auto}
+.site-footer__content{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,6vw,72px)}
+.site-footer__about .site-footer__logo{width:58px;height:58px;object-fit:contain}
+.site-footer__about h2{margin:10px 0 7px;font-size:1.3rem}
+.site-footer__about p,.site-footer__contact>p{max-width:470px;color:#d5e8da;font-size:.88rem;line-height:1.75}
+.site-footer__school{font-weight:700}
+.site-footer__contact h3{margin:0 0 7px;font-size:1.15rem}
+.contact-form{display:grid;gap:7px;margin-top:15px}
+.contact-form label{margin-top:5px;color:#e4f0e7;font-size:.8rem;font-weight:700}
+.contact-form input,.contact-form select,.contact-form textarea{width:100%;background:#fafffb;color:#173f32}
+.contact-form textarea{resize:vertical}
+.contact-form .btn{justify-self:start;margin-top:5px}
+.contact-form__status{min-height:18px;margin:0;color:#d7f4df;font-size:.8rem}
+.site-footer__bottom{width:min(1120px,100%);margin:28px auto 0;padding-top:15px;border-top:1px solid #527568;text-align:center;color:#c9ddd0;font-size:.75rem}
+@media(max-width:760px){.knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-footer__content{grid-template-columns:1fr}.knowledge-toolbar{flex-direction:column}}
+@media(max-width:520px){.knowledge-grid{grid-template-columns:1fr}.knowledge-feature__icon{font-size:3rem}.knowledge-feature{gap:8px}.knowledge-card{padding:16px}}
