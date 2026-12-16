@@ -54,3 +54,33 @@ $$;
 
 revoke all on function public.admin_clear_submission_evidence(uuid[]) from public;
 grant execute on function public.admin_clear_submission_evidence(uuid[]) to authenticated;
+
+
+-- Clear only the exact Storage paths that were successfully deleted.
+-- This avoids clearing references for newer evidence or unrelated reviewed missions.
+create or replace function public.admin_clear_evidence_paths(evidence_paths text[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  changed_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'admin access required' using errcode = '42501';
+  end if;
+
+  update public.submissions
+  set before_image = case when before_image = any(evidence_paths) then null else before_image end,
+      after_image = case when after_image = any(evidence_paths) then null else after_image end
+  where before_image = any(evidence_paths)
+     or after_image = any(evidence_paths);
+
+  get diagnostics changed_count = row_count;
+  return jsonb_build_object('success', true, 'updated', changed_count);
+end;
+$$;
+
+revoke all on function public.admin_clear_evidence_paths(text[]) from public;
+grant execute on function public.admin_clear_evidence_paths(text[]) to authenticated;
