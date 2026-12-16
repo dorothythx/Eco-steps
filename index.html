@@ -306,7 +306,7 @@
 <footer class="site-footer">
   <div class="site-footer__inner site-footer__content">
     <div class="site-footer__about">
-      <img src="assets/logo.png" alt="Eco Steps" class="site-footer__logo">
+      <div class="site-footer__brand-logos"><img src="assets/logo.png" alt="โลโก้ ECO-STEPS" class="site-footer__logo"><img src="assets/school-logo.svg" alt="ตราสัญลักษณ์โรงเรียนแตลศิริวิทยา" class="site-footer__school-logo"></div>
       <h2>ECO-STEPS</h2>
       <p>แพลตฟอร์มส่งเสริมการเรียนรู้และกิจกรรมรักษ์สิ่งแวดล้อม ผ่านภารกิจเล็ก ๆ ที่ทุกคนเริ่มต้นได้ในชีวิตประจำวัน</p>
       <p class="site-footer__school">จัดทำโดย โรงเรียนแตลศิริวิทยา</p>
@@ -316,8 +316,8 @@
       <h3>ติดต่อเรา</h3>
       <p>มีข้อสงสัยหรือพบปัญหาการใช้งาน ส่งข้อความถึงผู้ดูแลระบบได้ที่นี่</p>
       <form id="contactAdminForm" class="contact-form">
-        <label for="contactName">ชื่อผู้ติดต่อ</label><input id="contactName" name="name" maxlength="100" required placeholder="ชื่อของคุณ">
-        <label for="contactEmail">อีเมลสำหรับติดต่อกลับ</label><input id="contactEmail" name="email" type="email" maxlength="254" required placeholder="name@example.com">
+        <label for="contactName">ชื่อผู้ติดต่อ</label><input id="contactName" name="name" maxlength="100" required readonly aria-readonly="true" placeholder="ชื่อจากบัญชีผู้ใช้">
+        <label for="contactEmail">อีเมลสำหรับติดต่อกลับ</label><input id="contactEmail" name="email" type="email" maxlength="254" required readonly aria-readonly="true" placeholder="อีเมลจากบัญชีผู้ใช้">
         <label for="contactSubject">หัวข้อ</label><select id="contactSubject" name="subject" required><option value="">เลือกหัวข้อ</option><option>สอบถามการใช้งาน</option><option>แจ้งปัญหา</option><option>ข้อเสนอแนะ</option><option>อื่น ๆ</option></select>
         <label for="contactMessage">ข้อความ</label><textarea id="contactMessage" name="message" rows="3" maxlength="2000" required placeholder="พิมพ์ข้อความที่ต้องการติดต่อ..."></textarea>
         <button class="btn btn--sun btn--sm" type="submit" id="contactSubmitBtn">ส่งข้อความ ↗</button>
@@ -352,7 +352,6 @@
     <h2 id="productModalName">สินค้า</h2>
     <p id="productModalDesc" class="muted"></p>
     <div class="modal__price" id="productModalPrice">0 บาท</div>
-    <p class="modal__note">* Demo เท่านั้น ไม่มีระบบชำระเงินจริง</p>
     <button class="btn btn--outline btn--block" data-close="productModal">ปิดหน้าต่าง</button>
   </div>
 </div>
