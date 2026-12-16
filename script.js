@@ -988,35 +988,70 @@ async function renderImpact() {
 
 
 let authMode = "signup";
+let passwordRecoveryMode = false;
 
 function setAuthMode(mode) {
   authMode = mode;
   const isSignup = mode === "signup";
+  const isReset = mode === "reset";
+  const emailField = document.getElementById("loginEmailField");
+  if (emailField) emailField.style.display = isReset ? "none" : "";
   document.querySelectorAll(".signup-only").forEach(el => {
     el.style.display = isSignup ? "" : "none";
     el.querySelectorAll("input").forEach(input => {
       input.required = isSignup;
     });
   });
-  document.getElementById("loginTitle").textContent = isSignup
-    ? "สร้างบัญชี Eco Steps"
-    : "เข้าสู่ระบบ Eco Steps";
-  document.getElementById("loginDescription").textContent = isSignup
-    ? "สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก"
-    : "ยินดีต้อนรับกลับมา เข้าสู่บัญชีของคุณ";
-  document.getElementById("authSubmitBtn").textContent = isSignup
-    ? "สมัครสมาชิก 🌱"
-    : "เข้าสู่ระบบ";
+  document.getElementById("loginTitle").textContent = isReset
+    ? "ตั้งรหัสผ่านใหม่"
+    : isSignup ? "สร้างบัญชี Eco Steps" : "เข้าสู่ระบบ Eco Steps";
+  document.getElementById("loginDescription").textContent = isReset
+    ? "กำหนดรหัสผ่านใหม่สำหรับบัญชี Eco Steps ของคุณ"
+    : isSignup ? "สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก" : "ยินดีต้อนรับกลับมา เข้าสู่บัญชีของคุณ";
+  document.getElementById("authSubmitBtn").textContent = isReset
+    ? "บันทึกรหัสผ่านใหม่"
+    : isSignup ? "สมัครสมาชิก 🌱" : "เข้าสู่ระบบ";
+  document.getElementById("authModeToggle").style.display = isReset ? "none" : "";
   document.getElementById("authModeToggle").textContent = isSignup
-    ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ"
-    : "ยังไม่มีบัญชี? สมัครสมาชิก";
-  document.getElementById("forgotPasswordBtn").style.display = isSignup ? "none" : "";
+    ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ" : "ยังไม่มีบัญชี? สมัครสมาชิก";
+  document.getElementById("forgotPasswordBtn").style.display = (!isSignup && !isReset) ? "" : "none";
   document.getElementById("loginPassword").autocomplete = isSignup ? "new-password" : "current-password";
 }
 
 async function handleAuthSubmit() {
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
+  const isReset = authMode === "reset";
+
+  if (isReset) {
+    if (password.length < 6) {
+      alert("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร");
+      return;
+    }
+    submitButton.disabled = true;
+    submitButton.textContent = "กำลังบันทึกรหัสผ่าน…";
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      passwordRecoveryMode = false;
+      authMode = "login";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginScreen").style.display = "none";
+      state.demoStarted = true;
+      saveState();
+      const profile = await loadProfileFromSupabase();
+      if (!profile) throw new Error("เปลี่ยนรหัสผ่านแล้ว แต่โหลดข้อมูลโปรไฟล์ไม่สำเร็จ กรุณาลองเข้าสู่ระบบอีกครั้ง");
+      navigate("home");
+      alert("เปลี่ยนรหัสผ่านเรียบร้อยแล้ว 🌱");
+    } catch (error) {
+      console.error("Password recovery error:", error);
+      alert(error.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      submitButton.disabled = false;
+      setAuthMode(authMode);
+    }
+    return;
+  }
   const fullName = document.getElementById("loginFullName").value.trim();
   const className = document.getElementById("loginClass").value.trim();
   const studentCode = document.getElementById("loginStudentCode").value.trim();
@@ -1069,7 +1104,8 @@ async function handleAuthSubmit() {
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
       authData = data;
-      await ensureProfile();
+      const ensuredProfileId = await ensureProfile();
+      if (!ensuredProfileId) throw new Error("ไม่สามารถเตรียมข้อมูลโปรไฟล์ได้ กรุณาลองใหม่หรือติดต่อผู้ดูแลระบบ");
     }
 
     localStorage.removeItem("ecosteps_logged_in");
@@ -1079,7 +1115,8 @@ async function handleAuthSubmit() {
 
     state.demoStarted = true;
     saveState();
-    await loadProfileFromSupabase();
+    const loadedProfile = await loadProfileFromSupabase();
+    if (!loadedProfile) throw new Error("เข้าสู่ระบบแล้ว แต่โหลดข้อมูลโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่");
     navigate("home");
   } catch (error) {
     console.error("Auth error:", error);
@@ -1113,6 +1150,15 @@ document.getElementById("forgotPasswordBtn")?.addEventListener("click", async ()
 document.getElementById("loginForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   handleAuthSubmit();
+});
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
+    const loginScreen = document.getElementById("loginScreen");
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("reset");
+  }
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
@@ -1154,6 +1200,13 @@ async function init() {
   const hasValidSession = !!(activeUser && !activeUser.is_anonymous && activeUser.email);
 
   const loginScreen = document.getElementById("loginScreen");
+
+  if (passwordRecoveryMode) {
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("reset");
+    renderAndGo("home");
+    return;
+  }
 
   if (hasValidSession) {
     if (loginScreen) loginScreen.style.display = "none";
