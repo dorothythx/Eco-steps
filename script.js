@@ -2,8 +2,8 @@
 // SUPABASE CONNECTION
 // ===============================
 
-const SUPABASE_URL = "https://wcputjmttyxyhvdlbckn.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_PmpusysDHCSmbnlDQ-_QkA_pHd9pHw5";
+const SUPABASE_URL = "https://yfufehjnyonldcrwoakv.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
