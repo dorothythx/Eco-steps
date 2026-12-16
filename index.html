@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Eco Steps — เปลี่ยนทุกก้าวเล็ก ๆ ให้โลกดีขึ้น</title>
-<meta name="description" content="Eco Steps Demo — เว็บแอปพลิเคชัน Gamification ส่งเสริมกิจกรรมอนุรักษ์สิ่งแวดล้อมสำหรับนักเรียน">
+<meta name="description" content="Eco Steps — เว็บแอปพลิเคชันส่งเสริมกิจกรรมอนุรักษ์สิ่งแวดล้อมสำหรับนักเรียน">
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,9 +12,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<!-- Demo ribbon -->
-<div class="demo-ribbon">🌱 Demo Version — สำหรับการพัฒนาเว็ปแอพพลิเคชั่น</div>
 
 <!-- ===== NAV ===== -->
 <header class="topbar">
@@ -163,6 +160,7 @@
             <button class="avatar-option" data-avatar="female" id="avatarFemaleBtn" type="button" aria-label="เลือกภาพโปรไฟล์แบบที่สอง"><img src="assets/avatars/avatar-female.svg" alt="ภาพโปรไฟล์แบบที่สอง"></button>
           </div>
         </div>
+        <a class="btn btn--outline btn--block" id="adminDashboardLink" href="admin.html" hidden>จัดการภารกิจ (ผู้ดูแลระบบ)</a>
         <button class="btn btn--outline btn--block" id="logoutBtn" type="button">ออกจากระบบ</button>
       </div>
 
@@ -252,8 +250,7 @@
 <!-- Footer -->
 <footer class="site-footer">
   <div class="site-footer__inner">
-    <img src="assets/logo.jpg" alt="Eco Steps" class="site-footer__logo">
-    <p>Eco Steps Demo / Prototype — ข้อมูลในระบบเป็นข้อมูลจำลองสำหรับการทดลองใช้งาน</p>
+    <img src="assets/logo.png" alt="Eco Steps" class="site-footer__logo">
     <button class="btn btn--sun btn--sm" id="feedbackBtnFooter">🌱 ช่วยพัฒนา Eco Steps</button>
   </div>
 </footer>
@@ -331,7 +328,7 @@
 <!-- Login / Register -->
 <div id="loginScreen" class="login-screen">
   <div class="login-card">
-    <div class="login-icon">🌱</div>
+    <div class="login-icon"><img src="assets/logo.png" alt="Eco Steps"></div>
     <h1 id="loginTitle">สร้างบัญชี Eco Steps</h1>
     <p id="loginDescription">สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก</p>
 
