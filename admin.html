@@ -153,42 +153,110 @@ function openPopup(){$("adminPopup").classList.add("show");$("popupBackdrop").cl
 function closePopup(){$("adminPopup").classList.remove("show");$("popupBackdrop").classList.remove("show");}
 $("adminFab").addEventListener("click",openPopup);$("closePopup").addEventListener("click",closePopup);$("popupBackdrop").addEventListener("click",closePopup);
 
+// Scan Storage directly as well as the submission records. This also finds orphaned
+// evidence whose database path was cleared by an earlier incomplete cleanup.
+async function listAllEvidenceObjects(){
+  const bucket=supabaseClient.storage.from("mission-evidence");
+  const folders=[];let offset=0;
+  while(true){
+    const {data,error}=await bucket.list("",{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+    if(error)throw error;
+    const rows=data||[];
+    folders.push(...rows.filter(x=>x.id===null||x.metadata===null).map(x=>x.name));
+    if(rows.length<100)break;offset+=100;
+  }
+  const objects=[];
+  for(const folder of folders){
+    let offset=0;
+    while(true){
+      const {data,error}=await bucket.list(folder,{limit:100,offset,sortBy:{column:"created_at",order:"asc"}});
+      if(error)throw error;
+      const rows=data||[];
+      objects.push(...rows.filter(x=>x.id!==null&&x.metadata!==null).map(x=>({
+        path:folder+"/"+x.name,
+        created_at:x.created_at||x.updated_at||null
+      })));
+      if(rows.length<100)break;offset+=100;
+    }
+  }
+  return objects;
+}
 async function findCleanupCandidates(){
   const date=$("cleanupBeforeDate").value;$("cleanupButton").disabled=true;cleanupCandidates=[];
   if(!date){$("cleanupPreview").textContent="กรุณาเลือกวันที่ก่อน";return;}
   const cutoff=new Date(date+"T00:00:00");
-  $("cleanupPreview").textContent="กำลังตรวจสอบ...";
-  const {data,error}=await supabaseClient.from("submissions").select("id,created_at,status,before_image,after_image")
-    .in("status",["approved","rejected"]).lt("created_at",cutoff.toISOString()).limit(1000);
-  if(error){console.error(error);$("cleanupPreview").textContent="ตรวจสอบไม่สำเร็จ: "+error.message;return;}
-  cleanupCandidates=(data||[]).filter(x=>isStoragePath(x.before_image)||isStoragePath(x.after_image));
-  const count=cleanupCandidates.reduce((n,x)=>n+Number(isStoragePath(x.before_image))+Number(isStoragePath(x.after_image)),0);
-  $("cleanupPreview").textContent=cleanupCandidates.length?"พบ "+cleanupCandidates.length+" ภารกิจ รวม "+count+" ภาพ (ตรวจสูงสุด 1,000 รายการ)":"ไม่พบภาพที่เข้าเงื่อนไข";
-  $("cleanupButton").disabled=!count;
+  $("cleanupPreview").textContent="กำลังตรวจสอบไฟล์ใน Bucket...";
+  try{
+    const [{data:reviewed,error:reviewError},{data:pending,error:pendingError},objects]=await Promise.all([
+      supabaseClient.from("submissions").select("id,created_at,status,before_image,after_image")
+        .in("status",["approved","rejected"]).lt("created_at",cutoff.toISOString()).limit(5000),
+      supabaseClient.from("submissions").select("before_image,after_image").eq("status","pending").limit(5000),
+      listAllEvidenceObjects()
+    ]);
+    if(reviewError)throw reviewError;if(pendingError)throw pendingError;
+    const pendingPaths=new Set((pending||[]).flatMap(x=>[x.before_image,x.after_image]).filter(isStoragePath));
+    const reviewedPaths=new Set((reviewed||[]).flatMap(x=>[x.before_image,x.after_image]).filter(isStoragePath));
+    // Include old bucket files not referenced by pending work; this recovers orphaned files too.
+    cleanupCandidates=objects.filter(x=>{
+      if(!x.created_at||new Date(x.created_at)>=cutoff)return false;
+      return !pendingPaths.has(x.path);
+    }).map(x=>x.path);
+    const matchedRecords=(reviewed||[]).filter(x=>
+      [x.before_image,x.after_image].some(path=>isStoragePath(path)&&cleanupCandidates.includes(path))
+    );
+    $("cleanupPreview").textContent=cleanupCandidates.length
+      ?"พบไฟล์ใน Bucket "+cleanupCandidates.length+" ภาพ (รวมไฟล์ค้างที่ไม่มี path ในประวัติ) โดยจะข้ามภาพของภารกิจที่ยังรอตรวจ"
+      :"ไม่พบไฟล์ใน Bucket ที่เข้าเงื่อนไข";
+    $("cleanupButton").disabled=cleanupCandidates.length===0;
+  }catch(error){
+    console.error("ตรวจสอบ Bucket ไม่สำเร็จ",error);
+    $("cleanupPreview").textContent="ตรวจสอบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+  }
 }
 $("previewCleanupButton").addEventListener("click",findCleanupCandidates);
 $("cleanupBeforeDate").addEventListener("change",()=>{cleanupCandidates=[];$("cleanupButton").disabled=true;$("cleanupPreview").textContent="กดตรวจสอบจำนวนภาพก่อนลบ";});
 $("cleanupButton").addEventListener("click",async()=>{
   if(!cleanupCandidates.length)return;
-  const paths=cleanupCandidates.flatMap(x=>[x.before_image,x.after_image].filter(isStoragePath));
-  const ids=cleanupCandidates.map(x=>x.id);
-  if(!confirm("ยืนยันลบภาพหลักฐาน "+paths.length+" ภาพจาก "+ids.length+" ภารกิจ? ประวัติและคะแนนจะยังคงอยู่"))return;
+  const paths=[...cleanupCandidates];
+  if(!confirm("ยืนยันลบภาพหลักฐาน "+paths.length+" ภาพจาก Bucket? ระบบจะข้ามไฟล์ของภารกิจที่ยังรอตรวจ และเก็บประวัติ/คะแนนไว้"))return;
   const button=$("cleanupButton");button.disabled=true;button.textContent="กำลังลบ...";
   try{
-    const {error:storageError}=await supabaseClient.storage.from("mission-evidence").remove(paths);
-    if(storageError)throw storageError;
-    const {data,error:clearError}=await supabaseClient.rpc("admin_clear_submission_evidence",{submission_ids:ids});
-    if(clearError)throw clearError;
-    if(!data?.success)throw new Error("ไม่สามารถอัปเดตประวัติภาพได้");
-    cleanupCandidates=[];$("cleanupPreview").textContent="ลบภาพ "+paths.length+" ภาพสำเร็จ โดยประวัติและคะแนนยังอยู่";
+    const bucket=supabaseClient.storage.from("mission-evidence");
+    // Delete in small batches and verify each path is absent before clearing DB references.
+    for(let i=0;i<paths.length;i+=100){
+      const batch=paths.slice(i,i+100);
+      const {data,error}=await bucket.remove(batch);
+      if(error)throw error;
+      const removed=new Set((data||[]).map(x=>x.name));
+      const folders=[...new Set(batch.map(path=>path.split("/").slice(0,-1).join("/")))];
+      const remaining=[];
+      for(const folder of folders){
+        const {data:items,error:listError}=await bucket.list(folder,{limit:1000});
+        if(listError)throw listError;
+        for(const item of (items||[])){
+          const full=folder+"/"+item.name;
+          if(batch.includes(full))remaining.push(full);
+        }
+      }
+      if(remaining.length)throw new Error("ยังพบไฟล์ใน Bucket หลังสั่งลบ "+remaining.length+" ภาพ จึงยังไม่ล้างประวัติภาพ");
+    }
+    const {data:reviewed,error:reviewError}=await supabaseClient.from("submissions")
+      .select("id").in("status",["approved","rejected"]);
+    if(reviewError)throw reviewError;
+    const ids=(reviewed||[]).map(x=>x.id);
+    if(ids.length){
+      const {data,error}=await supabaseClient.rpc("admin_clear_submission_evidence",{submission_ids:ids});
+      if(error)throw error;
+      if(!data?.success)throw new Error("ล้าง path ในประวัติไม่สำเร็จ");
+    }
+    cleanupCandidates=[];$("cleanupPreview").textContent="ยืนยันแล้วว่าไฟล์ที่เลือกไม่อยู่ใน Bucket อีกต่อไป ประวัติภารกิจและคะแนนยังอยู่";
   }catch(error){
-    console.error(error);
+    console.error("ลบภาพหลักฐานไม่สำเร็จ",error);
     $("cleanupPreview").textContent="ลบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
     button.disabled=false;
-  } finally {
-    button.textContent="ลบภาพ";
-  }
+  }finally{button.textContent="ลบภาพ";}
 });
+
 
 const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
 function showGate(message,showLogin=false,showLogout=false){document.body.classList.remove("admin-authorized");gate.hidden=false;gateMessage.textContent=message;loginForm.hidden=!showLogin;logoutBtn.hidden=!showLogout;}
