@@ -1094,13 +1094,8 @@ async function handleAuthSubmit() {
         return;
       }
 
-      const { error: profileError } = await supabaseClient.from("profiles").upsert({
-        id: authData.user.id,
-        full_name: fullName,
-        class_name: className,
-        student_code: studentCode
-      });
-      if (profileError) throw profileError;
+      // The handle_new_user database trigger creates the profile from auth metadata.
+      // Avoid a client-side upsert, which would require broad UPDATE privileges.
     } else {
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
