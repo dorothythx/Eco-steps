@@ -1698,3 +1698,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .site-footer__about h2{margin:4px 0 7px}
 .contact-form input[readonly]{background:#eaf0eb;color:#355448;cursor:not-allowed;border-color:#c9d9ce}
 @media(max-width:520px){.site-footer__brand-logos{gap:12px}.site-footer__about .site-footer__logo{width:60px;height:60px}.site-footer__about .site-footer__school-logo{width:68px;height:68px}}
+
+.site-footer__school-logo-placeholder{width:76px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;background:#fff;color:#164b39;border:2px solid #d9e8dc;border-radius:12px;font-weight:800;font-size:13px;line-height:1.35;flex-shrink:0}
+@media(max-width:520px){.site-footer__school-logo-placeholder{width:68px;height:68px;font-size:12px}}
