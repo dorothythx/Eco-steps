@@ -1885,3 +1885,147 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   #page-teams .team-request-actions{justify-content:flex-start}
   #page-teams .team-list-card--mine>.team-mini-btn{grid-column:1/-1;grid-row:auto;justify-self:start}
 }
+
+
+/* Team directory and compact evidence thumbnails */
+#page-teams .team-list-card--discover{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px 12px;
+}
+#page-teams .team-list-card--discover .team-list-card__details{grid-column:1/-1}
+#page-teams .team-members-button{
+  justify-self:start;
+  min-height:36px;
+  padding:7px 11px;
+  border:1px solid #d7e8da;
+  border-radius:10px;
+  background:#f1f8f2;
+  color:#286044;
+  font:inherit;
+  font-size:.76rem;
+  font-weight:750;
+  cursor:pointer;
+}
+#page-teams .team-list-card--mine>.team-members-button{
+  grid-column:1;
+  grid-row:2;
+}
+#page-teams .team-list-card--mine>.team-requests{grid-row:auto}
+.team-evidence-preview{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:2px 0 5px;
+}
+.team-evidence-thumb{
+  position:relative;
+  width:76px;
+  height:76px;
+  padding:0;
+  overflow:hidden;
+  border:1px solid #dce9df;
+  border-radius:11px;
+  background:#f2f7f3;
+  cursor:zoom-in;
+}
+.team-evidence-thumb img{width:100%;height:100%;display:block;object-fit:cover}
+.team-evidence-thumb span{
+  position:absolute;
+  right:4px;bottom:4px;
+  padding:3px 6px;
+  border-radius:6px;
+  background:rgba(20,54,38,.78);
+  color:#fff;
+  font-size:.62rem;
+}
+.team-evidence-preview__count{color:var(--muted);font-size:.75rem}
+.team-image-preview,.team-members-modal{
+  position:fixed;
+  inset:0;
+  z-index:100100;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  background:rgba(12,30,21,.76);
+}
+.team-image-preview.is-open,.team-members-modal.is-open{display:flex}
+.team-image-preview__image{
+  display:block;
+  max-width:min(92vw,900px);
+  max-height:82vh;
+  object-fit:contain;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 18px 60px rgba(0,0,0,.3);
+}
+.team-image-preview__close{
+  position:fixed;
+  top:calc(14px + env(safe-area-inset-top));
+  right:16px;
+  width:42px;height:42px;
+  border:0;border-radius:50%;
+  background:#fff;color:#174d38;
+  font-size:1.2rem;font-weight:800;
+  cursor:pointer;
+}
+.team-members-modal{z-index:100090}
+.team-members-modal__panel{
+  width:min(100%,480px);
+  max-height:min(82vh,720px);
+  overflow:auto;
+  padding:20px;
+  border:1px solid #e1eee4;
+  border-radius:20px;
+  background:#fff;
+  box-shadow:0 18px 55px rgba(0,0,0,.25);
+}
+.team-members-modal__header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:14px;
+  border-bottom:1px solid #e8f0e9;
+}
+.team-members-modal__header h3{margin:4px 0;color:var(--forest);font-size:1.2rem}
+.team-members-modal__header p{margin:0;color:var(--muted);font-size:.8rem}
+.team-members-modal__close{
+  flex:0 0 36px;width:36px;height:36px;
+  border:0;border-radius:50%;
+  background:#eff6f0;color:#245d3e;
+  font-size:1rem;cursor:pointer;
+}
+.team-members-modal__list{display:grid;gap:8px;padding-top:12px}
+.team-members-modal__item{
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:10px;
+  border:1px solid #e8f0e9;
+  border-radius:11px;
+  background:#fbfdfb;
+}
+.team-members-modal__number{color:#86a18d;font-size:.72rem;font-weight:800}
+.team-members-modal__info{display:grid;gap:2px;min-width:0}
+.team-members-modal__info strong{color:var(--forest);font-size:.84rem;overflow-wrap:anywhere}
+.team-members-modal__info small{color:var(--muted);font-size:.74rem}
+.team-members-modal__role{
+  padding:4px 8px;
+  border-radius:999px;
+  background:#eaf4ec;
+  color:#32684b;
+  font-size:.68rem;
+  font-weight:700;
+}
+@media(max-width:520px){
+  #page-teams .team-list-card--discover{grid-template-columns:minmax(0,1fr)}
+  #page-teams .team-list-card--discover .team-list-card__details{grid-column:1}
+  #page-teams .team-list-card--discover>.btn{justify-self:start}
+  .team-evidence-thumb{width:68px;height:68px}
+  .team-members-modal__panel{padding:16px}
+}
