@@ -10,6 +10,7 @@
   let myMemberships = [];
   let activities = [];
   let selectedTeamMembers = [];
+  let refreshVersion = 0;
 
   const setStatus = (message, isError = false) => {
     statusEl.textContent = message;
@@ -61,7 +62,7 @@
       .eq("user_id", currentUser.id)
       .order("requested_at", { ascending: false });
     if (error) throw error;
-    myMemberships = data || [];
+    myMemberships = (data || []).filter(m => ["active", "pending"].includes(m.status));
     await renderMyTeams();
     const leaderTeams = myMemberships.filter(m => m.status === "active" && m.member_role === "leader");
     const select = $("#teamSubmissionTeam");
@@ -119,6 +120,15 @@
       if (team.description) details.append(node("p", "", team.description));
       card.append(details);
       if (membership.status === "active" && membership.member_role === "leader") {
+        card.append(makeButton("ลบทีม", "team-mini-btn team-mini-btn--reject", async () => {
+          if (!window.confirm("ยืนยันลบทีม " + (team.name || "") + " ? ทีมที่มีประวัติส่งภารกิจจะไม่สามารถลบได้")) return;
+          try {
+            const { error } = await supabaseClient.rpc("delete_team", { target_team_id: membership.team_id });
+            if (error) throw error;
+            setStatus("ลบทีมเรียบร้อยแล้ว");
+            await refresh();
+          } catch (error) { setStatus(error.message || "ลบทีมไม่สำเร็จ", true); }
+        }));
         const requests = await supabaseClient.rpc("get_team_members", { target_team_id: membership.team_id });
         if (requests.error) throw requests.error;
         const pendingRequests = (requests.data || []).filter(request => request.status === "pending");
@@ -268,10 +278,20 @@
   }
 
   async function refresh() {
+    const version = ++refreshVersion;
     try {
-      await getUser();
+      const previousUserId = currentUser?.id || null;
+      const user = await getUser();
+      if (version !== refreshVersion) return;
+      if (previousUserId && previousUserId !== user.id) {
+        myMemberships = []; activities = []; selectedTeamMembers = [];
+        ["#myTeams", "#discoverTeams", "#teamActivities", "#teamParticipantPicker"].forEach(selector => $(selector)?.replaceChildren());
+        ["#teamSubmissionTeam", "#teamSubmissionActivity"].forEach(selector => $(selector)?.replaceChildren(new Option("เลือก", "")));
+      }
       await loadActivities();
+      if (version !== refreshVersion) return;
       await loadMyMemberships();
+      if (version !== refreshVersion) return;
       await loadDiscoverTeams();
     } catch (error) {
       $("#discoverTeams").replaceChildren(node("p", "team-empty", error.message || "ไม่สามารถโหลด Team Missions ได้"));
@@ -281,16 +301,18 @@
 
   $("#createTeamForm").addEventListener("submit", async event => {
     event.preventDefault();
-    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
       await getUser();
+      if (myMemberships.some(m => m.status === "active" && m.member_role === "leader")) throw new Error("บัญชีนี้เป็นหัวหน้าทีมอยู่แล้ว ไม่สามารถสร้างทีมเพิ่มได้");
       const { data, error } = await supabaseClient.rpc("create_team", {
         team_name: $("#teamName").value.trim(),
         team_description: $("#teamDescription").value.trim()
       });
       if (error) throw error;
-      event.currentTarget.reset();
+      form.reset();
       setStatus("สร้างทีมสำเร็จ! คุณเป็นหัวหน้าทีมแล้ว 🎉");
       await refresh();
       $("#teamSubmissionTeam").value = data;
@@ -307,8 +329,11 @@
     button.addEventListener("click", () => refresh(), { passive: true });
   });
 
-  supabaseClient.auth.onAuthStateChange(() => {
-    currentUser = null;
-    if (document.querySelector("#page-teams")?.classList.contains("active")) setTimeout(() => refresh(), 0);
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    refreshVersion++;
+    currentUser = null; myMemberships = []; activities = []; selectedTeamMembers = [];
+    ["#myTeams", "#discoverTeams", "#teamActivities", "#teamParticipantPicker"].forEach(selector => $(selector)?.replaceChildren());
+    ["#teamSubmissionTeam", "#teamSubmissionActivity"].forEach(selector => $(selector)?.replaceChildren(new Option("เลือก", "")));
+    if (session?.user && document.querySelector("#page-teams")?.classList.contains("active")) setTimeout(() => refresh(), 0);
   });
 })();
