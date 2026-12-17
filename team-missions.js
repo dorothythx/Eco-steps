@@ -47,6 +47,104 @@
     return button;
   };
 
+  function openImagePreview(src, alt = "ภาพหลักฐาน") {
+    let modal = $("#teamImagePreview");
+    if (!modal) {
+      modal = node("div", "team-image-preview");
+      modal.id = "teamImagePreview";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      const close = makeButton("✕", "team-image-preview__close", () => modal.classList.remove("is-open"));
+      close.setAttribute("aria-label", "ปิดภาพ");
+      const image = node("img", "team-image-preview__image");
+      modal.append(close, image);
+      modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("is-open"); });
+      document.body.append(modal);
+    }
+    const image = modal.querySelector("img");
+    image.src = src;
+    image.alt = alt;
+    modal.classList.add("is-open");
+  }
+
+  async function showTeamMembers(teamId, teamName) {
+    try {
+      const { data, error } = await supabaseClient.rpc("get_team_members", { target_team_id: teamId });
+      if (error) throw error;
+      const members = (data || []).filter(member => member.status === "active");
+      let modal = $("#teamMembersModal");
+      if (!modal) {
+        modal = node("div", "team-members-modal");
+        modal.id = "teamMembersModal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.innerHTML = '<section class="team-members-modal__panel"><header class="team-members-modal__header"><div><span class="team-kicker">TEAM MEMBERS</span><h3></h3><p></p></div><button type="button" class="team-members-modal__close" aria-label="ปิด">✕</button></header><div class="team-members-modal__list"></div></section>';
+        modal.querySelector("button").addEventListener("click", () => modal.classList.remove("is-open"));
+        modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("is-open"); });
+        document.body.append(modal);
+      }
+      modal.querySelector("h3").textContent = teamName || "สมาชิกทีม";
+      modal.querySelector("p").textContent = "สมาชิกทั้งหมด " + members.length + " คน";
+      const list = modal.querySelector(".team-members-modal__list");
+      list.replaceChildren();
+      if (!members.length) list.append(node("p", "team-empty", "ยังไม่มีสมาชิกในทีม"));
+      members.forEach((member, index) => {
+        const row = node("div", "team-members-modal__item");
+        const number = node("span", "team-members-modal__number", String(index + 1).padStart(2, "0"));
+        const info = node("div", "team-members-modal__info");
+        info.append(node("strong", "", member.full_name || "นักเรียน"));
+        if (member.class_name) info.append(node("small", "", member.class_name));
+        const role = node("span", "team-members-modal__role", member.member_role === "leader" ? "หัวหน้าทีม" : "สมาชิก");
+        row.append(number, info, role);
+        list.append(row);
+      });
+      modal.classList.add("is-open");
+    } catch (error) {
+      setStatus(error.message || "ไม่สามารถโหลดรายชื่อสมาชิกได้", true);
+    }
+  }
+
+  async function addTeamMemberControl(card, teamId, teamName) {
+    const { data, error } = await supabaseClient.rpc("get_team_members", { target_team_id: teamId });
+    if (error) throw error;
+    const members = (data || []).filter(member => member.status === "active");
+    const button = makeButton("👥 " + members.length + " สมาชิก · ดูรายชื่อ", "team-members-button", () => showTeamMembers(teamId, teamName));
+    card.append(button);
+    return members.length;
+  }
+
+  function setupEvidencePreview() {
+    const input = $("#teamEvidence");
+    if (!input || input.dataset.previewReady) return;
+    input.dataset.previewReady = "true";
+    const preview = node("div", "team-evidence-preview");
+    preview.id = "teamEvidencePreview";
+    input.insertAdjacentElement("afterend", preview);
+    let urls = [];
+    input.addEventListener("change", () => {
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls = [];
+      preview.replaceChildren();
+      const files = [...(input.files || [])];
+      if (!files.length) return;
+      files.slice(0, 3).forEach((file, index) => {
+        if (!file.type.startsWith("image/")) return;
+        const url = URL.createObjectURL(file);
+        urls.push(url);
+        const button = node("button", "team-evidence-thumb");
+        button.type = "button";
+        button.setAttribute("aria-label", "ดูภาพตัวอย่าง " + (index + 1));
+        const image = node("img");
+        image.src = url;
+        image.alt = "ภาพหลักฐาน " + (index + 1);
+        button.append(image, node("span", "", "ดูภาพ"));
+        button.addEventListener("click", () => openImagePreview(url, image.alt));
+        preview.append(button);
+      });
+      preview.append(node("span", "team-evidence-preview__count", files.length + " ไฟล์"));
+    });
+  }
+
   async function getUser() {
     const { data, error } = await supabaseClient.auth.getUser();
     if (error) throw error;
@@ -103,11 +201,13 @@
       host.append(node("p", "team-empty", "ยังไม่มีทีมอื่นให้เข้าร่วมในขณะนี้"));
       return;
     }
-    available.forEach(team => {
-      const card = node("article", "team-list-card");
+    for (const team of available) {
+      const card = node("article", "team-list-card team-list-card--discover");
       const details = node("div", "team-list-card__details");
       details.append(node("strong", "", team.name), node("p", "", team.description || "ทีมรักษ์โลกของนักเรียน"));
-      card.append(details, makeButton("ขอเข้าร่วม", "btn btn--outline btn--sm", async () => {
+      card.append(details);
+      await addTeamMemberControl(card, team.id, team.name);
+      card.append(makeButton("ขอเข้าร่วม", "btn btn--outline btn--sm", async () => {
         try {
           const { error: joinError } = await supabaseClient.rpc("request_team_join", { target_team_id: team.id });
           if (joinError) throw joinError;
@@ -116,7 +216,7 @@
         } catch (error) { setStatus(error.message || "ส่งคำขอไม่สำเร็จ", true); }
       }));
       host.append(card);
-    });
+    }
   }
 
   async function renderMyTeams() {
@@ -137,6 +237,7 @@
       details.append(title, meta);
       if (team.description) details.append(node("p", "", team.description));
       card.append(details);
+      await addTeamMemberControl(card, membership.team_id, team.name || "ทีม");
       if (membership.status === "active" && membership.member_role === "leader") {
         card.append(makeButton("ลบทีม", "team-mini-btn team-mini-btn--reject", async () => {
           if (!window.confirm("ยืนยันลบทีม " + (team.name || "") + " ? ทีมที่มีประวัติส่งภารกิจจะไม่สามารถลบได้")) return;
@@ -351,6 +452,7 @@
     finally { button.disabled = false; }
   });
 
+  setupEvidencePreview();
   $("#teamSubmissionTeam").addEventListener("change", () => loadParticipantPicker().catch(error => setStatus(error.message, true)));
   $("#teamSubmissionForm").addEventListener("submit", submitTeamMission);
   $("#refreshTeamsBtn").addEventListener("click", refresh);
