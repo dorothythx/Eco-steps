@@ -11,10 +11,28 @@
   let activities = [];
   let selectedTeamMembers = [];
   let refreshVersion = 0;
+  let toastTimer = null;
+  let toastEl = null;
+
+  function showToast(message, isError = false) {
+    if (!toastEl) {
+      toastEl = node("div", "team-toast");
+      toastEl.id = "teamToast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.append(toastEl);
+    }
+    window.clearTimeout(toastTimer);
+    toastEl.textContent = message;
+    toastEl.classList.toggle("team-toast--error", isError);
+    toastEl.classList.add("is-visible");
+    toastTimer = window.setTimeout(() => toastEl?.classList.remove("is-visible"), isError ? 6500 : 4200);
+  }
 
   const setStatus = (message, isError = false) => {
     statusEl.textContent = message;
     statusEl.classList.toggle("is-error", isError);
+    showToast(message, isError);
   };
   const node = (tag, className, text) => {
     const el = document.createElement(tag);
@@ -134,12 +152,19 @@
         const pendingRequests = (requests.data || []).filter(request => request.status === "pending");
         if (pendingRequests.length) {
           const requestBox = node("div", "team-requests");
-          requestBox.append(node("strong", "", "คำขอเข้าร่วม"));
+          const requestHeading = node("div", "team-requests__heading");
+          requestHeading.append(node("strong", "", "คำขอเข้าร่วม"), node("span", "team-requests__count", pendingRequests.length + " คำขอ"));
+          requestBox.append(requestHeading);
           pendingRequests.forEach(request => {
             const row = node("div", "team-request-row");
-            row.append(node("span", "", (request.full_name || "นักเรียน") + (request.class_name ? " · " + request.class_name : "")));
-            row.append(makeButton("รับ", "team-mini-btn", async () => decideJoin(membership.team_id, request.user_id, true)));
-            row.append(makeButton("ปฏิเสธ", "team-mini-btn team-mini-btn--reject", async () => decideJoin(membership.team_id, request.user_id, false)));
+            const applicant = node("div", "team-request-applicant");
+            applicant.append(node("strong", "", request.full_name || "นักเรียน"));
+            if (request.class_name) applicant.append(node("small", "", request.class_name));
+            row.append(applicant);
+            const actions = node("div", "team-request-actions");
+            actions.append(makeButton("รับ", "team-mini-btn", async () => decideJoin(membership.team_id, request.user_id, true)));
+            actions.append(makeButton("ปฏิเสธ", "team-mini-btn team-mini-btn--reject", async () => decideJoin(membership.team_id, request.user_id, false)));
+            row.append(actions);
             requestBox.append(row);
           });
           card.append(requestBox);
@@ -193,8 +218,11 @@
     const { data, error } = await supabaseClient.rpc("get_team_members", { target_team_id: teamId });
     if (error) throw error;
     selectedTeamMembers = (data || []).filter(member => member.status === "active");
-    host.append(node("strong", "", "ใครมีส่วนร่วมในกิจกรรมนี้?"));
-    host.append(node("p", "team-muted", "เลือกเฉพาะสมาชิกที่ลงมือทำจริง หัวหน้าทีมต้องอยู่ในรายชื่อด้วย"));
+    const heading = node("div", "team-participants__heading");
+    heading.append(node("strong", "", "เลือกผู้ร่วมกิจกรรม"), node("span", "team-participants__count", selectedTeamMembers.length + " คน"));
+    host.append(heading);
+    host.append(node("p", "team-muted", "เลือกเฉพาะสมาชิกที่ลงมือทำจริง · หัวหน้าทีมถูกเลือกไว้แล้ว"));
+    const memberGrid = node("div", "team-participant-grid");
     selectedTeamMembers.forEach(member => {
       const label = node("label", "team-participant");
       const checkbox = document.createElement("input");
@@ -204,8 +232,9 @@
       checkbox.disabled = member.user_id === currentUser.id;
       const text = node("span", "", (member.full_name || "นักเรียน") + (member.class_name ? " · " + member.class_name : "") + (member.member_role === "leader" ? " · หัวหน้าทีม" : ""));
       label.append(checkbox, text);
-      host.append(label);
+      memberGrid.append(label);
     });
+    host.append(memberGrid);
   }
 
   async function compressTeamEvidence(file) {
@@ -263,7 +292,7 @@
       });
       if (error) throw error;
       setStatus("ส่งผลงานทีมเรียบร้อยแล้ว! รอแอดมินตรวจสอบรายชื่อผู้เข้าร่วม 🌱");
-      event.currentTarget.reset();
+      form.reset();
       await loadParticipantPicker();
     } catch (error) {
       if (uploadedPaths.length) {
