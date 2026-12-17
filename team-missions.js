@@ -256,7 +256,8 @@
 
   async function submitTeamMission(event) {
     event.preventDefault();
-    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
     const teamId = $("#teamSubmissionTeam").value;
     const activityId = $("#teamSubmissionActivity").value;
     const files = [...($("#teamEvidence").files || [])];
