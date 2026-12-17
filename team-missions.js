@@ -125,10 +125,9 @@
         if (pendingRequests.length) {
           const requestBox = node("div", "team-requests");
           requestBox.append(node("strong", "", "คำขอเข้าร่วม"));
-          requests.data.forEach(request => {
+          pendingRequests.forEach(request => {
             const row = node("div", "team-request-row");
-            const profile = request.profiles || {};
-            row.append(node("span", "", (profile.full_name || "นักเรียน") + (profile.class_name ? " · " + profile.class_name : "")));
+            row.append(node("span", "", (request.full_name || "นักเรียน") + (request.class_name ? " · " + request.class_name : "")));
             row.append(makeButton("รับ", "team-mini-btn", async () => decideJoin(membership.team_id, request.user_id, true)));
             row.append(makeButton("ปฏิเสธ", "team-mini-btn team-mini-btn--reject", async () => decideJoin(membership.team_id, request.user_id, false)));
             requestBox.append(row);
@@ -183,11 +182,10 @@
     }
     const { data, error } = await supabaseClient.rpc("get_team_members", { target_team_id: teamId });
     if (error) throw error;
-    selectedTeamMembers = data || [];
+    selectedTeamMembers = (data || []).filter(member => member.status === "active");
     host.append(node("strong", "", "ใครมีส่วนร่วมในกิจกรรมนี้?"));
     host.append(node("p", "team-muted", "เลือกเฉพาะสมาชิกที่ลงมือทำจริง หัวหน้าทีมต้องอยู่ในรายชื่อด้วย"));
     selectedTeamMembers.forEach(member => {
-      const profile = member.profiles || {};
       const label = node("label", "team-participant");
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
