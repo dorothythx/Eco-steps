@@ -102,12 +102,12 @@ for select to authenticated using (status = 'active' or public.is_admin());
 
 create or replace function public.is_active_team_member(target_team_id uuid)
 returns boolean language sql stable security definer set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.team_members
     where team_id = target_team_id and user_id = auth.uid() and status = 'active'
   );
-$;
+$$;
 
 drop policy if exists "Team members visible to teammates" on public.team_members;
 create policy "Team members visible to teammates" on public.team_members
