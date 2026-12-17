@@ -444,7 +444,9 @@ async function submitMissionForStudent(event){
 
 async function createTeamActivity(event){
   event.preventDefault();
-  const button=event.currentTarget.querySelector('button[type="submit"]');
+  // Capture the form synchronously; event.currentTarget becomes null after an await.
+  const form=event.currentTarget;
+  const button=form.querySelector('button[type="submit"]');
   const status=$("teamActivityAdminStatus");
   button.disabled=true;status.textContent="กำลังสร้างกิจกรรม...";
   const minMembers=Number($("teamActivityMin").value),maxMembers=Number($("teamActivityMax").value);
@@ -464,7 +466,7 @@ async function createTeamActivity(event){
   try{
     const {error}=await supabaseClient.from("team_activities").insert(payload);
     if(error)throw error;
-    event.currentTarget.reset();
+    form.reset();
     $("teamActivityBonus").value=5;$("teamActivityMin").value=2;$("teamActivityMax").value=20;
     status.textContent="สร้างกิจกรรมกลุ่มเรียบร้อยแล้ว";
   }catch(error){console.error(error);status.textContent="สร้างกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
