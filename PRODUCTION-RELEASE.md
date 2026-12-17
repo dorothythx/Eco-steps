@@ -9,13 +9,13 @@ In Netlify → Site configuration → Environment variables, create these two va
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY` (public anon/publishable key only; never use a service_role key)
 
-Set the **Deploy Preview** context to the existing Staging Supabase project so previews keep using test data. Set the **Production** context to a separate Production Supabase project. Netlify resolves the correct values for each deploy context through `/.netlify/functions/app-config.js`.
+Set the **Deploy Preview** context to the existing Staging Supabase project so previews keep using test data. Set the **Production** context to the existing Production Supabase project named `eco-steps`. Netlify resolves the correct values for each deploy context through `/.netlify/functions/app-config` (no `.js` suffix). Verify the settings on the `eco-steps-th` Netlify site that serves the production domain.
 
 If Production variables are missing, the frontend intentionally refuses to fall back to Staging. This prevents real visitors from accidentally writing into the test database.
 
 ## 2. Production Supabase project
 
-Create/select a separate Production project in Supabase. Do not use the Staging project. Before applying SQL, verify the project name and URL in the Supabase dashboard and take a backup.
+Use the existing separate Production Supabase project named `eco-steps`; do not create a replacement project and do not use Staging. Before applying SQL, verify the project URL/ref in the Supabase dashboard and take a backup. This Production project already contains test profile, mission, and submission records created by the project owner. Preserve those records; do not reset the project, truncate tables, or copy Staging user records into it.
 
 These scripts are incremental migrations, not a complete database bootstrap. First confirm the core schema, auth triggers, roles, RPCs, and `public.is_admin()` already exist and match the app. Apply migrations in this order, only after the same sequence has been tested successfully on Staging:
 
@@ -29,7 +29,7 @@ These scripts are incremental migrations, not a complete database bootstrap. Fir
 
 The team migrations expect the existing `profiles` table and `public.is_admin()`. The admin-assisted migration expects the existing `missions` and `submissions` tables. The Storage migration must run before team/admin-assisted workflows because they reuse the private `mission-evidence` bucket.
 
-Run each script only in the verified Production project's SQL Editor. Do not run these against a project missing the core schema/functions. Create the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
+Run each script only in the verified `eco-steps` Production project's SQL Editor, after the exact sequence has passed on Staging. Do not run these against a project missing the core schema/functions. The `admin-dashboard-setup.sql` migration backfills `reviewed_at` for existing approved/rejected submissions using `created_at`; this changes metadata on existing test records but does not delete the records or alter their points. Create/verify the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
 
 ## 3. Supabase Auth URLs
 
