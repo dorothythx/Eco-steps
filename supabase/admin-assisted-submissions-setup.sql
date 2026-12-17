@@ -72,3 +72,29 @@ revoke all on function public.admin_submit_mission_for_student(uuid,bigint,text,
 grant execute on function public.admin_submit_mission_for_student(uuid,bigint,text,text,text) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- A different administrator must review an admin-assisted submission.
+create or replace function public.prevent_self_approval_of_assisted_submission()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.status = 'pending'
+     and new.status = 'approved'
+     and old.submission_source = 'admin_assisted'
+     and old.submitted_by = auth.uid() then
+    raise exception 'the administrator who submitted this item cannot approve it'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists submissions_prevent_assisted_self_approval on public.submissions;
+create trigger submissions_prevent_assisted_self_approval
+before update of status on public.submissions
+for each row execute function public.prevent_self_approval_of_assisted_submission();
+
+notify pgrst, 'reload schema';
