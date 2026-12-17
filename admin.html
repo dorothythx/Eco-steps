@@ -38,6 +38,26 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
 @media(max-width:520px){.heading{align-items:start;flex-direction:column}.stats{padding:16px}.stats-head{align-items:flex-start;flex-direction:column}.stat{padding:14px}.stat-number{font-size:29px}.submission{grid-template-columns:1fr;padding:16px;gap:12px}.student,.mission,.evidence,.actions{grid-column:1}.evidence img,.no-image{height:100px}.actions{flex-direction:row}.actions button{width:50%}.fab{right:18px;bottom:18px}.popup{right:14px;bottom:86px}}
 
 .contact-inbox{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.contact-inbox .popup-head{gap:8px}.contact-inbox .popup-head h2{font-size:15px}.contact-message{padding:12px 0;border-bottom:1px solid var(--line)}.contact-message strong{display:block;color:var(--forest);font-size:13px}.contact-message p{margin:5px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.contact-message small{color:var(--muted);font-size:10px}
+
+.team-admin-panel{margin:0 0 30px;padding:22px;border:1px solid #dcebe0;border-radius:18px;background:#fff}
+.team-admin-heading>div>span{font-size:10px;letter-spacing:.14em;font-weight:800;color:#397c55}
+.team-admin-heading h2{margin:5px 0;color:#174a35;font-size:21px}
+.team-admin-heading p,.team-admin-panel .muted{color:#78877d;font-size:13px}
+.team-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 10px}
+.team-admin-form label{display:grid;gap:6px;color:#355b46;font-size:12px;font-weight:700}
+.team-admin-form input,.team-admin-form textarea{width:100%;padding:10px;border:1px solid #dce8de;border-radius:9px;font:inherit;color:#244d38}
+.team-admin-form button{align-self:end;padding:11px 16px;border:0;border-radius:9px;background:#276443;color:#fff;font-weight:700;cursor:pointer}
+#teamActivityAdminStatus{min-height:20px;color:#28764c;font-size:12px;margin:6px 0 18px}
+.team-review-card{margin:12px 0;padding:16px;border:1px solid #e0ebe2;border-radius:13px;background:#fbfdfb}
+.team-review-card h4{margin:0 0 4px;color:#174a35}
+.team-review-card p{margin:5px 0;color:#66766b;font-size:12px;white-space:pre-wrap}
+.team-review-card>img{display:block;max-width:min(100%,420px);max-height:260px;object-fit:contain;margin:12px 0;border-radius:10px;background:#eef4ef}
+.team-review-member{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e7eee8;font-size:12px}
+.team-review-member select{padding:7px;border:1px solid #d8e6dc;border-radius:8px;background:#fff}
+.team-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.team-review-actions button{padding:9px 13px;border:0;border-radius:8px;background:#276443;color:#fff;font-weight:700;cursor:pointer}
+.team-review-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.team-admin-form{grid-template-columns:1fr}.team-admin-panel{padding:15px}.team-review-member{grid-template-columns:1fr 110px}}
 </style>
 </head>
 <body>
@@ -53,6 +73,21 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
 <div class="app">
   <header class="topbar"><div class="brand"><span class="brand-mark">🌱</span><span>Eco Steps <small style="display:block;font-size:10px;color:#87978c;font-weight:500">Admin Panel</small></span></div><button class="logout" id="topLogout">ออกจากระบบ ↗</button></header>
   <main>
+    <section class="team-admin-panel">
+      <div class="team-admin-heading"><div><span>TEAM MISSIONS</span><h2>จัดการกิจกรรมกลุ่ม</h2><p>สร้างกิจกรรมสำหรับทีม พร้อมกำหนดโบนัสและจำนวนสมาชิก</p></div></div>
+      <form id="createTeamActivityForm" class="team-admin-form">
+        <label>ชื่อกิจกรรม<input id="teamActivityTitle" maxlength="100" required placeholder="เช่น Green School Cleanup"></label>
+        <label>รายละเอียด<textarea id="teamActivityDescription" maxlength="1200" rows="2" placeholder="อธิบายสิ่งที่ทีมต้องทำ"></textarea></label>
+        <label>โบนัสต่อสมาชิก (คะแนน)<input id="teamActivityBonus" type="number" min="1" max="100" value="5" required></label>
+        <label>จำนวนสมาชิกขั้นต่ำ<input id="teamActivityMin" type="number" min="2" max="50" value="2" required></label>
+        <label>จำนวนสมาชิกสูงสุด<input id="teamActivityMax" type="number" min="2" max="100" value="20" required></label>
+        <label>วันปิดรับ (ไม่บังคับ)<input id="teamActivityEnd" type="date"></label>
+        <button type="submit">＋ สร้างกิจกรรมกลุ่ม</button>
+      </form>
+      <div id="teamActivityAdminStatus" role="status"></div>
+      <h3>ผลงานทีมที่รอตรวจสอบ</h3>
+      <div id="teamSubmissionReviewList"><p class="muted">กำลังโหลดผลงานทีม...</p></div>
+    </section>
     <div class="heading"><div><h1>ตรวจสอบภารกิจใหม่</h1><p>ตรวจสอบและอนุมัติภารกิจของนักเรียนอย่างรวดเร็ว</p></div><div class="pending-count" id="pendingCount">รอตรวจ 0 รายการ</div></div>
     <div class="section-head"><h2>ภารกิจที่รอการตรวจสอบ</h2><span>แสดงเฉพาะรายการที่ยังรอตรวจ</span></div>
     <p id="loading">กำลังโหลดรายการ...</p><div id="submissionList"></div>
