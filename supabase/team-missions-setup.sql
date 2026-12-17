@@ -152,6 +152,26 @@ for select to authenticated using (
   )
 );
 
+-- Return only teammate display fields to an active teammate or an admin.
+-- This avoids depending on broad direct SELECT access to the profiles table.
+create or replace function public.get_team_members(target_team_id uuid)
+returns table(user_id uuid, full_name text, class_name text, member_role text, status text)
+language plpgsql stable security definer set search_path = public
+as $ 
+begin
+  if auth.uid() is null then raise exception 'authentication required' using errcode = '42501'; end if;
+  if not public.is_active_team_member(target_team_id) and not public.is_admin() then
+    raise exception 'team membership required' using errcode = '42501';
+  end if;
+  return query
+    select tm.user_id, p.full_name, p.class_name, tm.member_role, tm.status
+    from public.team_members tm
+    join public.profiles p on p.id = tm.user_id
+    where tm.team_id = target_team_id
+    order by case when tm.member_role = 'leader' then 0 else 1 end, p.full_name;
+end;
+$;
+
 -- Students create a team through this RPC; the trigger registers them as leader.
 create or replace function public.create_team(team_name text, team_description text default '')
 returns uuid language plpgsql security definer set search_path = public
@@ -335,6 +355,7 @@ create policy "Admins manage team activities" on public.team_activities
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 revoke all on function public.is_active_team_member(uuid) from public;
+revoke all on function public.get_team_members(uuid) from public;
 revoke all on function public.create_team(text,text) from public;
 revoke all on function public.request_team_join(uuid) from public;
 revoke all on function public.decide_team_join(uuid,uuid,boolean) from public;
@@ -342,6 +363,7 @@ revoke all on function public.submit_team_mission(uuid,uuid,text,text,uuid[]) fr
 revoke all on function public.review_team_submission(uuid,jsonb,text) from public;
 
 grant execute on function public.is_active_team_member(uuid) to authenticated;
+grant execute on function public.get_team_members(uuid) to authenticated;
 grant execute on function public.create_team(text,text) to authenticated;
 grant execute on function public.request_team_join(uuid) to authenticated;
 grant execute on function public.decide_team_join(uuid,uuid,boolean) to authenticated;
