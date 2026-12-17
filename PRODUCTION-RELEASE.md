@@ -17,11 +17,17 @@ If Production variables are missing, the frontend intentionally refuses to fall 
 
 Create/select a separate Production project in Supabase. Do not use the Staging project. Before applying SQL, verify the project name and URL in the Supabase dashboard and take a backup.
 
-The following scripts are incremental migrations, not a complete database bootstrap:
-1. Confirm the core schema, auth triggers, roles, RPCs, and `is_admin()` already exist and match the app.
-2. `supabase/storage-setup.sql` — private mission evidence bucket and Storage RLS.
-3. `supabase/admin-dashboard-setup.sql` — review timestamps and admin evidence-path cleanup RPCs.
-4. `supabase/contact-form-setup.sql` — contact form table and RLS.
+These scripts are incremental migrations, not a complete database bootstrap. First confirm the core schema, auth triggers, roles, RPCs, and `public.is_admin()` already exist and match the app. Apply migrations in this order, only after the same sequence has been tested successfully on Staging:
+
+1. `supabase/storage-setup.sql` — private mission evidence bucket and Storage RLS.
+2. `supabase/admin-dashboard-setup.sql` — review timestamps and admin evidence-path cleanup RPCs.
+3. `supabase/contact-form-setup.sql` — contact form table and RLS.
+4. `supabase/team-missions-setup.sql` — teams, activities, submissions, participant decisions, and team RPCs.
+5. `supabase/team-account-rules-setup.sql` — one active leader-created team per account, repeat-join protection, and safe team deletion.
+6. `supabase/team-directory-visibility-setup.sql` — lets signed-in students view active members of any active team; returns only directory fields and excludes pending/rejected requests.
+7. `supabase/admin-assisted-submissions-setup.sql` — admin-assisted individual submissions and prevention of self-approval.
+
+The team migrations expect the existing `profiles` table and `public.is_admin()`. The admin-assisted migration expects the existing `missions` and `submissions` tables. The Storage migration must run before team/admin-assisted workflows because they reuse the private `mission-evidence` bucket.
 
 Run each script only in the verified Production project's SQL Editor. Do not run these against a project missing the core schema/functions. Create the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
 
@@ -36,7 +42,12 @@ Keep Deploy Preview redirect URLs in the Staging project's allow-list.
 ## 4. Final smoke test
 
 - Sign up, sign in, sign out, and password recovery/redirects.
-- Submit a mission with both evidence images; confirm Storage paths, admin review, points, and signed-image display.
+- Submit an individual mission with both evidence images; confirm Storage paths, admin review, points, and signed-image display.
+- Test admin-assisted submission: verify the selected student's existing mission points are awarded only after a different admin approves.
+- Test team creation, one-leader-team restriction, join requests, cross-team active-member directory, evidence previews, and account switching.
+- Test team submission participant snapshots and per-participant approval/rejection; verify points are awarded once to approved participants only.
+- Close a team activity and verify new submissions are rejected by the database while existing submission history and awarded points remain unchanged.
+- Test safe team/activity deletion only for records with no submission history.
 - Test 90-day retention/manual cleanup only on test records.
 - Verify pending-only admin queue, daily/monthly/yearly totals, and admin popup.
 - Load Green Knowledge RSS, submit the contact form, and confirm admins can view messages.
@@ -45,4 +56,4 @@ Keep Deploy Preview redirect URLs in the Staging project's allow-list.
 
 ## External actions still required
 
-Production Supabase project creation/settings and SQL execution, Netlify environment variables, and real-device/browser smoke tests require an authorized owner in those dashboards. No changes to `main`, no merge, and no Production deploy are made by this checklist.
+Production Supabase project creation/settings and SQL execution, Netlify environment variables, Auth URL configuration, admin-role setup, and real-device/browser smoke tests require an authorized owner in those dashboards. No changes to `main`, no merge, and no Production deploy are made by this checklist.
