@@ -49,6 +49,7 @@ create table if not exists public.team_submissions (
   submitted_by uuid not null references public.profiles(id) on delete restrict,
   description text not null default '' check (char_length(description) <= 1200),
   evidence_image text not null,
+  evidence_images text[] not null default '{}',
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   review_note text,
   reviewed_by uuid references public.profiles(id) on delete set null,
@@ -157,7 +158,7 @@ for select to authenticated using (
 create or replace function public.get_team_members(target_team_id uuid)
 returns table(user_id uuid, full_name text, class_name text, member_role text, status text)
 language plpgsql stable security definer set search_path = public
-as $ 
+as $$
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode = '42501'; end if;
   if not public.is_active_team_member(target_team_id) and not public.is_admin() then
@@ -170,7 +171,7 @@ begin
     where tm.team_id = target_team_id
     order by case when tm.member_role = 'leader' then 0 else 1 end, p.full_name;
 end;
-$;
+$$;
 
 -- Students create a team through this RPC; the trigger registers them as leader.
 create or replace function public.create_team(team_name text, team_description text default '')
@@ -228,57 +229,48 @@ begin
 end;
 $$;
 
--- Only active team leaders may submit, and the participant list is snapshotted at submission time.
+-- Team evidence accepts 1-3 compressed WebP images.
+alter table public.team_submissions add column if not exists evidence_images text[] not null default '{}';
+drop function if exists public.submit_team_mission(uuid,uuid,text,text,uuid[]);
 create or replace function public.submit_team_mission(
-  target_team_id uuid,
-  target_activity_id uuid,
-  submission_description text,
-  evidence_path text,
-  participant_ids uuid[]
+  target_team_id uuid, target_activity_id uuid, submission_description text,
+  evidence_paths text[], participant_ids uuid[]
 )
 returns uuid language plpgsql security definer set search_path = public
 as $$
-declare new_submission_id uuid; activity_row public.team_activities%rowtype; participant_count integer;
+declare
+  new_submission_id uuid;
+  activity_row public.team_activities%rowtype;
+  participant_count integer;
+  image_count integer;
+  image_path text;
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode = '42501'; end if;
-  if not exists (
-    select 1 from public.team_members
-    where team_id = target_team_id and user_id = auth.uid()
-      and member_role = 'leader' and status = 'active'
-  ) then raise exception 'only the active team leader can submit' using errcode = '42501'; end if;
-
-  select * into activity_row from public.team_activities
-  where id = target_activity_id and status = 'active'
-    and starts_at <= now() and (ends_at is null or ends_at > now());
+  if not exists (select 1 from public.team_members where team_id=target_team_id and user_id=auth.uid() and member_role='leader' and status='active') then
+    raise exception 'only the active team leader can submit' using errcode = '42501';
+  end if;
+  select * into activity_row from public.team_activities where id=target_activity_id and status='active'
+    and starts_at<=now() and (ends_at is null or ends_at>now());
   if not found then raise exception 'activity is not open'; end if;
-
-  if evidence_path is null or evidence_path !~ ('^' || auth.uid()::text || '/team-[0-9a-f-]{36}\.webp$') then
-    raise exception 'invalid evidence path';
+  image_count := coalesce(cardinality(evidence_paths),0);
+  if image_count<1 or image_count>3 then raise exception 'please attach between 1 and 3 evidence images'; end if;
+  foreach image_path in array evidence_paths loop
+    if image_path is null or image_path !~ ('^'||auth.uid()::text||'/team-[0-9a-f-]{36}-[1-3]\.webp$') then
+      raise exception 'invalid evidence image path';
+    end if;
+  end loop;
+  select count(*) into participant_count from (
+    select distinct unnest(coalesce(participant_ids,array[]::uuid[])) as user_id
+  ) p join public.team_members tm on tm.team_id=target_team_id and tm.user_id=p.user_id and tm.status='active';
+  if participant_count<activity_row.min_members or participant_count>activity_row.max_members then
+    raise exception 'participant count must be between % and %',activity_row.min_members,activity_row.max_members;
   end if;
-
-  select count(*) into participant_count
-  from (
-    select distinct unnest(coalesce(participant_ids, array[]::uuid[])) as user_id
-  ) p
-  join public.team_members tm on tm.team_id = target_team_id
-    and tm.user_id = p.user_id and tm.status = 'active';
-
-  if participant_count < activity_row.min_members or participant_count > activity_row.max_members then
-    raise exception 'participant count must be between % and %', activity_row.min_members, activity_row.max_members;
-  end if;
-  if participant_count <> cardinality(coalesce(participant_ids, array[]::uuid[])) then
-    raise exception 'participant list contains duplicates or non-members';
-  end if;
-  if not (auth.uid() = any(participant_ids)) then
-    raise exception 'team leader must be listed as a participant';
-  end if;
-
-  insert into public.team_submissions(team_id, activity_id, submitted_by, description, evidence_image)
-  values (target_team_id, target_activity_id, auth.uid(), coalesce(submission_description,''), evidence_path)
+  if participant_count<>cardinality(coalesce(participant_ids,array[]::uuid[])) then raise exception 'participant list contains duplicates or non-members'; end if;
+  if not (auth.uid()=any(participant_ids)) then raise exception 'team leader must be listed as a participant'; end if;
+  insert into public.team_submissions(team_id,activity_id,submitted_by,description,evidence_image,evidence_images)
+  values(target_team_id,target_activity_id,auth.uid(),coalesce(submission_description,''),evidence_paths[1],evidence_paths)
   returning id into new_submission_id;
-
-  insert into public.team_submission_members(submission_id, user_id)
-  select new_submission_id, unnest(participant_ids);
+  insert into public.team_submission_members(submission_id,user_id) select new_submission_id,unnest(participant_ids);
   return new_submission_id;
 end;
 $$;
@@ -359,7 +351,7 @@ revoke all on function public.get_team_members(uuid) from public;
 revoke all on function public.create_team(text,text) from public;
 revoke all on function public.request_team_join(uuid) from public;
 revoke all on function public.decide_team_join(uuid,uuid,boolean) from public;
-revoke all on function public.submit_team_mission(uuid,uuid,text,text,uuid[]) from public;
+revoke all on function public.submit_team_mission(uuid,uuid,text,text[],uuid[]) from public;
 revoke all on function public.review_team_submission(uuid,jsonb,text) from public;
 
 grant execute on function public.is_active_team_member(uuid) to authenticated;
@@ -367,5 +359,5 @@ grant execute on function public.get_team_members(uuid) to authenticated;
 grant execute on function public.create_team(text,text) to authenticated;
 grant execute on function public.request_team_join(uuid) to authenticated;
 grant execute on function public.decide_team_join(uuid,uuid,boolean) to authenticated;
-grant execute on function public.submit_team_mission(uuid,uuid,text,text,uuid[]) to authenticated;
+grant execute on function public.submit_team_mission(uuid,uuid,text,text[],uuid[]) to authenticated;
 grant execute on function public.review_team_submission(uuid,jsonb,text) to authenticated;
