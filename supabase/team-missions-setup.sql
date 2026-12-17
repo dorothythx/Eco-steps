@@ -100,16 +100,20 @@ drop policy if exists "Teams visible to signed-in students" on public.teams;
 create policy "Teams visible to signed-in students" on public.teams
 for select to authenticated using (status = 'active' or public.is_admin());
 
+create or replace function public.is_active_team_member(target_team_id uuid)
+returns boolean language sql stable security definer set search_path = public
+as $
+  select exists (
+    select 1 from public.team_members
+    where team_id = target_team_id and user_id = auth.uid() and status = 'active'
+  );
+$;
+
 drop policy if exists "Team members visible to teammates" on public.team_members;
 create policy "Team members visible to teammates" on public.team_members
 for select to authenticated using (
   user_id = auth.uid()
-  or exists (
-    select 1 from public.team_members mine
-    where mine.team_id = team_members.team_id
-      and mine.user_id = auth.uid()
-      and mine.status = 'active'
-  )
+  or public.is_active_team_member(team_id)
   or public.is_admin()
 );
 
@@ -330,12 +334,14 @@ drop policy if exists "Admins manage team activities" on public.team_activities;
 create policy "Admins manage team activities" on public.team_activities
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+revoke all on function public.is_active_team_member(uuid) from public;
 revoke all on function public.create_team(text,text) from public;
 revoke all on function public.request_team_join(uuid) from public;
 revoke all on function public.decide_team_join(uuid,uuid,boolean) from public;
 revoke all on function public.submit_team_mission(uuid,uuid,text,text,uuid[]) from public;
 revoke all on function public.review_team_submission(uuid,jsonb,text) from public;
 
+grant execute on function public.is_active_team_member(uuid) to authenticated;
 grant execute on function public.create_team(text,text) to authenticated;
 grant execute on function public.request_team_join(uuid) to authenticated;
 grant execute on function public.decide_team_join(uuid,uuid,boolean) to authenticated;
