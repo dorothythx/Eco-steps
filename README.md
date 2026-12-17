@@ -42,3 +42,10 @@ Team Missions supports both student-created teams and admin-created group activi
 6. Test with separate student and admin accounts: create a team, request/approve membership, create an activity as admin, submit with a selected participant list, and approve/reject individual participants.
 
 The frontend and migration are staged on `feature/email-password-auth` only. They are not a Production release.
+
+
+## Admin-assisted individual mission submissions
+
+Run `supabase/admin-assisted-submissions-setup.sql` in the **STAGING** Supabase SQL Editor after the core schema, profiles, missions, submissions, `public.is_admin()`, and the private `mission-evidence` Storage bucket/policies are already installed.
+
+In `admin.html`, administrators can select an existing student profile and an existing row from `public.missions`, attach before/after evidence, and submit the record as pending. The RPC stores the student in `submissions.user_id`, the acting administrator in `submissions.submitted_by`, and `submission_source='admin_assisted'`. Mission points are not overridden: the existing approval workflow awards the points configured on the selected mission. The admin uploads evidence under their own Storage folder so existing Storage ownership policies remain intact. A database trigger prevents the submitting administrator from approving their own assisted submission.
