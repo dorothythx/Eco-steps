@@ -65,6 +65,21 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
 .team-review-actions button{padding:9px 13px;border:0;border-radius:8px;background:#276443;color:#fff;font-weight:700;cursor:pointer}
 .team-review-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.team-admin-form{grid-template-columns:1fr}.team-admin-panel{padding:15px}.team-review-member{grid-template-columns:1fr 110px}}
+
+.team-activity-admin-card{margin:10px 0;padding:14px;border:1px solid #e0ebe2;border-radius:13px;background:#fbfdfb}
+.team-activity-admin-card__top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.team-activity-admin-card h4{margin:0 0 5px;color:#174a35}
+.team-activity-admin-card p{margin:4px 0;color:#66766b;font-size:12px;white-space:pre-wrap}
+.team-activity-admin-card__meta{font-weight:700}
+.team-activity-status{flex:0 0 auto;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800}
+.team-activity-status.is-active{background:#e7f4e9;color:#24613c}
+.team-activity-status.is-closed{background:#f0eeee;color:#6c6868}
+.team-activity-admin-card__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.team-activity-admin-card__actions button{padding:8px 11px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.team-activity-close{background:#e8f2eb;color:#225d3b}
+.team-activity-delete{background:#fff0ef;color:#a33d37}
+.team-activity-delete:disabled{background:#f1f1f1;color:#8a8a8a;cursor:not-allowed}
+@media(max-width:560px){.team-activity-admin-card__top{flex-direction:column}.team-activity-status{align-self:flex-start}}
 </style>
 </head>
 <body>
@@ -92,6 +107,9 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
         <button type="submit">＋ สร้างกิจกรรมกลุ่ม</button>
       </form>
       <div id="teamActivityAdminStatus" role="status"></div>
+      <h3>กิจกรรมกลุ่มทั้งหมด</h3>
+      <p class="muted">แอดมินสามารถปิดกิจกรรมได้เองเมื่อเห็นว่างานเสร็จแล้ว ส่วนกิจกรรมที่มีประวัติส่งผลงานจะลบไม่ได้ เพื่อเก็บประวัติไว้</p>
+      <div id="teamActivityAdminList"><p class="muted">กำลังโหลดกิจกรรม...</p></div>
       <h3>ผลงานทีมที่รอตรวจสอบ</h3>
       <div id="teamSubmissionReviewList"><p class="muted">กำลังโหลดผลงานทีม...</p></div>
     </section>
@@ -469,8 +487,75 @@ async function createTeamActivity(event){
     form.reset();
     $("teamActivityBonus").value=5;$("teamActivityMin").value=2;$("teamActivityMax").value=20;
     status.textContent="สร้างกิจกรรมกลุ่มเรียบร้อยแล้ว";
+    await loadTeamActivitiesAdmin();
   }catch(error){console.error(error);status.textContent="สร้างกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
   finally{button.disabled=false;}
+}
+
+async function loadTeamActivitiesAdmin(){
+  const host=$("teamActivityAdminList");if(!host)return;
+  host.innerHTML='<p class="muted">กำลังโหลดกิจกรรม...</p>';
+  const [{data:activities,error:activityError},{data:submissions,error:submissionError}]=await Promise.all([
+    supabaseClient.from("team_activities").select("id,title,description,bonus_points,status,starts_at,ends_at,created_at").order("created_at",{ascending:false}),
+    supabaseClient.from("team_submissions").select("activity_id,status")
+  ]);
+  if(activityError||submissionError){
+    console.error(activityError||submissionError);
+    host.innerHTML='<p class="muted">โหลดรายการกิจกรรมไม่สำเร็จ</p>';return;
+  }
+  host.replaceChildren();
+  if(!activities?.length){host.append(Object.assign(document.createElement("p"),{className:"muted",textContent:"ยังไม่มีกิจกรรมกลุ่ม"}));return;}
+  const counts=new Map();
+  (submissions||[]).forEach(row=>counts.set(row.activity_id,(counts.get(row.activity_id)||0)+1));
+  for(const activity of activities){
+    const count=counts.get(activity.id)||0;
+    const card=document.createElement("article");card.className="team-activity-admin-card";
+    const top=document.createElement("div");top.className="team-activity-admin-card__top";
+    const details=document.createElement("div");
+    const title=document.createElement("h4");title.textContent=activity.title;
+    const desc=document.createElement("p");desc.textContent=activity.description||"ไม่มีรายละเอียด";
+    const meta=document.createElement("p");meta.className="team-activity-admin-card__meta";
+    meta.textContent="โบนัส "+activity.bonus_points+" คะแนน/คน · ส่งผลงานแล้ว "+count+" ทีม";
+    details.append(title,desc,meta);
+    const status=document.createElement("span");status.className="team-activity-status "+(activity.status==="active"?"is-active":"is-closed");
+    status.textContent=activity.status==="active"?"เปิดรับผลงาน":activity.status==="closed"?"ปิดกิจกรรม":"ฉบับร่าง";
+    top.append(details,status);card.append(top);
+    const actions=document.createElement("div");actions.className="team-activity-admin-card__actions";
+    if(activity.status==="active"){
+      const close=document.createElement("button");close.type="button";close.className="team-activity-close";
+      close.textContent="ปิดกิจกรรม";
+      close.addEventListener("click",async()=>{
+        if(!confirm("ปิดกิจกรรม “"+activity.title+"” ใช่ไหม? ทีมจะไม่สามารถส่งผลงานใหม่ได้ แต่ประวัติเดิมจะยังอยู่"))return;
+        close.disabled=true;
+        try{
+          const {error}=await supabaseClient.from("team_activities").update({status:"closed"}).eq("id",activity.id);
+          if(error)throw error;
+          $("teamActivityAdminStatus").textContent="ปิดกิจกรรมเรียบร้อยแล้ว";
+          await loadTeamActivitiesAdmin();
+        }catch(error){alert("ปิดกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));close.disabled=false;}
+      });
+      actions.append(close);
+    }
+    const remove=document.createElement("button");remove.type="button";remove.className="team-activity-delete";
+    remove.textContent=count?"ลบไม่ได้ · มีประวัติส่งผลงาน":"ลบกิจกรรม";
+    remove.disabled=count>0;
+    if(count>0)remove.title="เก็บกิจกรรมนี้ไว้เพื่อรักษาประวัติการส่งผลงาน";
+    remove.addEventListener("click",async()=>{
+      if(count>0)return;
+      if(!confirm("ลบกิจกรรม “"+activity.title+"” อย่างถาวรใช่ไหม? การลบนี้ทำได้เฉพาะกิจกรรมที่ยังไม่มีประวัติส่งผลงาน"))return;
+      remove.disabled=true;
+      try{
+        const {count:latestCount,error:countError}=await supabaseClient.from("team_submissions").select("id",{count:"exact",head:true}).eq("activity_id",activity.id);
+        if(countError)throw countError;
+        if(latestCount>0)throw new Error("กิจกรรมนี้มีประวัติส่งผลงานแล้ว จึงลบไม่ได้");
+        const {error}=await supabaseClient.from("team_activities").delete().eq("id",activity.id);
+        if(error)throw error;
+        $("teamActivityAdminStatus").textContent="ลบกิจกรรมเรียบร้อยแล้ว";
+        await loadTeamActivitiesAdmin();
+      }catch(error){alert("ลบกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));remove.disabled=false;}
+    });
+    actions.append(remove);card.append(actions);host.append(card);
+  }
 }
 
 async function loadTeamSubmissionReviews(){
@@ -543,7 +628,7 @@ async function verifyAdminAndLoad(){
   const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError){console.error(profileError);showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของ profiles");return;}
   if(profile?.role!=="admin"){showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน",false,true);return;}
-  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews(),loadAssistedSubmissionOptions()]);
+  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews(),loadTeamActivitiesAdmin(),loadAssistedSubmissionOptions()]);
 }
 loginForm.addEventListener("submit",async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล",true);return;}await verifyAdminAndLoad();});
 async function logout(){await supabaseClient.auth.signOut();showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);}
