@@ -40,6 +40,13 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
 .contact-inbox{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.contact-inbox .popup-head{gap:8px}.contact-inbox .popup-head h2{font-size:15px}.contact-message{padding:12px 0;border-bottom:1px solid var(--line)}.contact-message strong{display:block;color:var(--forest);font-size:13px}.contact-message p{margin:5px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.contact-message small{color:var(--muted);font-size:10px}
 
 .team-admin-panel{margin:0 0 30px;padding:22px;border:1px solid #dcebe0;border-radius:18px;background:#fff}
+.assisted-panel{border-color:#cfe3d4;background:linear-gradient(135deg,#fff 0%,#f8fcf8 100%)}
+.assisted-wide{grid-column:1/-1}
+#assistedAdminStatus{min-height:20px;margin:8px 0;color:#28764c;font-size:12px;line-height:1.5}
+#adminAssistedForm select{width:100%;padding:10px;border:1px solid #dce8de;border-radius:9px;background:#fff;font:inherit;color:#244d38}
+#adminAssistedForm input[type=file]{font-size:12px}
+#adminAssistedForm button{background:#245b43}
+
 .team-admin-heading>div>span{font-size:10px;letter-spacing:.14em;font-weight:800;color:#397c55}
 .team-admin-heading h2{margin:5px 0;color:#174a35;font-size:21px}
 .team-admin-heading p,.team-admin-panel .muted{color:#78877d;font-size:13px}
@@ -87,6 +94,29 @@ main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
       <div id="teamActivityAdminStatus" role="status"></div>
       <h3>ผลงานทีมที่รอตรวจสอบ</h3>
       <div id="teamSubmissionReviewList"><p class="muted">กำลังโหลดผลงานทีม...</p></div>
+    </section>
+    <section class="team-admin-panel assisted-panel">
+      <div class="team-admin-heading"><div><span>ADMIN ASSISTED SUBMISSION</span><h2>ส่งภารกิจแทนนักเรียน</h2><p>เลือกนักเรียนและภารกิจจากหน้า Mission เพื่อบันทึกผลงานแทน โดยคะแนนจะยึดตามภารกิจเดิมและรอตรวจสอบตามปกติ</p></div></div>
+      <form id="adminAssistedForm" class="team-admin-form">
+        <label>นักเรียนผู้รับคะแนน
+          <select id="assistedStudent" required><option value="">กำลังโหลดรายชื่อนักเรียน...</option></select>
+        </label>
+        <label>ภารกิจจากหน้า Mission
+          <select id="assistedMission" required><option value="">กำลังโหลดภารกิจ...</option></select>
+        </label>
+        <label class="assisted-wide">รายละเอียดและสถานที่
+          <textarea id="assistedDescription" maxlength="1200" rows="3" placeholder="บันทึกว่านักเรียนทำอะไร ที่ไหน และรายละเอียดที่จำเป็น"></textarea>
+        </label>
+        <label>ภาพก่อนทำ
+          <input id="assistedBefore" type="file" accept="image/*" required>
+        </label>
+        <label>ภาพหลังทำ
+          <input id="assistedAfter" type="file" accept="image/*" required>
+        </label>
+        <button id="assistedSubmitButton" type="submit">ส่งภารกิจแทนนักเรียน</button>
+      </form>
+      <div id="assistedAdminStatus" role="status" aria-live="polite"></div>
+      <p class="muted">หมายเหตุ: รายการจะถูกส่งเป็น “รอตรวจสอบ” แอดมินผู้ส่งไม่สามารถอนุมัติรายการของตนเองได้โดยอัตโนมัติ คะแนนจะเข้าบัญชีนักเรียนเมื่อผ่านการอนุมัติเท่านั้น</p>
     </section>
     <div class="heading"><div><h1>ตรวจสอบภารกิจใหม่</h1><p>ตรวจสอบและอนุมัติภารกิจของนักเรียนอย่างรวดเร็ว</p></div><div class="pending-count" id="pendingCount">รอตรวจ 0 รายการ</div></div>
     <div class="section-head"><h2>ภารกิจที่รอการตรวจสอบ</h2><span>แสดงเฉพาะรายการที่ยังรอตรวจ</span></div>
@@ -321,7 +351,96 @@ async function loadContactMessages(){
   }
 }
 $("refreshContactMessages")?.addEventListener("click",loadContactMessages);
+$("adminAssistedForm")?.addEventListener("submit",submitMissionForStudent);
 
+
+const ADMIN_EVIDENCE_BUCKET="mission-evidence";
+const ADMIN_MAX_IMAGE_BYTES=1048576;
+
+async function loadAssistedSubmissionOptions(){
+  const studentSelect=$("assistedStudent"),missionSelect=$("assistedMission");
+  const [{data:students,error:studentError},{data:missions,error:missionError}]=await Promise.all([
+    supabaseClient.from("profiles").select("id,full_name,class_name,student_code,role").order("full_name"),
+    supabaseClient.from("missions").select("id,title,description,points").order("id")
+  ]);
+  if(studentError){console.error(studentError);studentSelect.innerHTML='<option value="">โหลดรายชื่อนักเรียนไม่สำเร็จ</option>';}
+  else{
+    const eligible=(students||[]).filter(student=>student.role!=="admin");
+    studentSelect.innerHTML='<option value="">เลือกนักเรียน</option>';
+    eligible.forEach(student=>{
+      const option=document.createElement("option");option.value=student.id;
+      const details=[student.class_name,student.student_code].filter(Boolean).join(" · ");
+      option.textContent=(student.full_name||"ไม่ระบุชื่อ")+(details?" — "+details:"");
+      studentSelect.append(option);
+    });
+  }
+  if(missionError){console.error(missionError);missionSelect.innerHTML='<option value="">โหลดภารกิจไม่สำเร็จ</option>';}
+  else{
+    missionSelect.innerHTML='<option value="">เลือกภารกิจ</option>';
+    (missions||[]).forEach(mission=>{
+      const option=document.createElement("option");option.value=mission.id;
+      option.textContent=mission.title+" · "+mission.points+" คะแนน";
+      option.dataset.points=mission.points;
+      missionSelect.append(option);
+    });
+  }
+}
+
+async function compressAdminEvidence(file){
+  const bitmap=await createImageBitmap(file);
+  const maxDimension=1600,scale=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const toBlob=quality=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("แปลงรูปภาพไม่สำเร็จ")),"image/webp",quality));
+  let quality=.82,blob=await toBlob(quality);
+  while(blob.size>ADMIN_MAX_IMAGE_BYTES&&quality>.48){quality-=.08;blob=await toBlob(quality);}
+  if(blob.type!=="image/webp")throw new Error("เบราว์เซอร์นี้ไม่รองรับ WebP กรุณาใช้ Chrome, Edge หรือ Safari รุ่นใหม่");
+  if(blob.size>ADMIN_MAX_IMAGE_BYTES)throw new Error("รูปภาพยังมีขนาดเกิน 1 MB หลังบีบอัด กรุณาเลือกรูปที่เล็กลง");
+  return blob;
+}
+
+async function submitMissionForStudent(event){
+  event.preventDefault();
+  const form=event.currentTarget,button=$("assistedSubmitButton"),status=$("assistedAdminStatus");
+  const studentId=$("assistedStudent").value,missionId=$("assistedMission").value;
+  const beforeFile=$("assistedBefore").files?.[0],afterFile=$("assistedAfter").files?.[0];
+  if(!studentId||!missionId||!beforeFile||!afterFile){status.textContent="กรุณาเลือกนักเรียน ภารกิจ และแนบภาพก่อน–หลังให้ครบ";return;}
+  button.disabled=true;status.textContent="กำลังบีบอัดและอัปโหลดหลักฐาน...";
+  const uploaded=[];
+  try{
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError||!sessionData?.session?.user)throw new Error("ไม่พบเซสชันแอดมิน กรุณาเข้าสู่ระบบใหม่");
+    const adminId=sessionData.session.user.id,token=crypto.randomUUID();
+    for(const [side,file] of [["before",beforeFile],["after",afterFile]]){
+      const blob=await compressAdminEvidence(file);
+      const path=adminId+"/"+token+"-"+side+".webp";
+      const {error}=await supabaseClient.storage.from(ADMIN_EVIDENCE_BUCKET)
+        .upload(path,blob,{contentType:"image/webp",cacheControl:"3600",upsert:false});
+      if(error)throw error;uploaded.push(path);
+    }
+    status.textContent="กำลังบันทึกรายการ...";
+    const {error}=await supabaseClient.rpc("admin_submit_mission_for_student",{
+      target_student_id:studentId,
+      target_mission_id:Number(missionId),
+      submission_description:$("assistedDescription").value.trim(),
+      before_evidence_path:uploaded[0],
+      after_evidence_path:uploaded[1]
+    });
+    if(error)throw error;
+    form.reset();status.textContent="ส่งภารกิจแทนนักเรียนเรียบร้อยแล้ว รายการอยู่ในคิวรอตรวจสอบ";
+    await Promise.all([loadSubmissions(),loadStats()]);
+  }catch(error){
+    console.error("ส่งภารกิจแทนนักเรียนไม่สำเร็จ",error);
+    if(uploaded.length){
+      const {error:cleanupError}=await supabaseClient.storage.from(ADMIN_EVIDENCE_BUCKET).remove(uploaded);
+      if(cleanupError)console.error("ลบภาพที่อัปโหลดค้างไม่สำเร็จ",cleanupError);
+    }
+    status.textContent="ส่งไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+  }finally{button.disabled=false;}
+}
 
 async function createTeamActivity(event){
   event.preventDefault();
@@ -422,7 +541,7 @@ async function verifyAdminAndLoad(){
   const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError){console.error(profileError);showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของ profiles");return;}
   if(profile?.role!=="admin"){showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน",false,true);return;}
-  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews()]);
+  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews(),loadAssistedSubmissionOptions()]);
 }
 loginForm.addEventListener("submit",async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล",true);return;}await verifyAdminAndLoad();});
 async function logout(){await supabaseClient.auth.signOut();showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);}
