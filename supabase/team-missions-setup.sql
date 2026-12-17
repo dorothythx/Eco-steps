@@ -361,3 +361,6 @@ grant execute on function public.request_team_join(uuid) to authenticated;
 grant execute on function public.decide_team_join(uuid,uuid,boolean) to authenticated;
 grant execute on function public.submit_team_mission(uuid,uuid,text,text[],uuid[]) to authenticated;
 grant execute on function public.review_team_submission(uuid,jsonb,text) to authenticated;
+
+-- Refresh PostgREST so newly created tables and RPC signatures are visible immediately.
+notify pgrst, 'reload schema';
