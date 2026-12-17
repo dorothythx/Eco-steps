@@ -220,9 +220,10 @@
     const submit = event.currentTarget.querySelector('button[type="submit"]');
     const teamId = $("#teamSubmissionTeam").value;
     const activityId = $("#teamSubmissionActivity").value;
-    const file = $("#teamEvidence").files?.[0];
+    const files = [...($("#teamEvidence").files || [])];
     const participantIds = [...$("#teamParticipantPicker").querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
-    if (!teamId || !activityId || !file) return setStatus("กรุณาเลือกทีม กิจกรรม และแนบภาพหลักฐานให้ครบ", true);
+    if (!teamId || !activityId || files.length < 1) return setStatus("กรุณาเลือกทีม กิจกรรม และแนบภาพหลักฐานอย่างน้อย 1 รูป", true);
+    if (files.length > 3) return setStatus("แนบภาพหลักฐานได้ไม่เกิน 3 รูป", true);
     if (!participantIds.includes(currentUser.id)) return setStatus("หัวหน้าทีมต้องอยู่ในรายชื่อผู้เข้าร่วม", true);
     const activity = activities.find(item => item.id === activityId);
     if (activity && (participantIds.length < activity.min_members || participantIds.length > activity.max_members)) {
@@ -231,20 +232,23 @@
 
     submit.disabled = true;
     submit.textContent = "กำลังส่งผลงาน...";
-    let uploadedPath = null;
+    const uploadedPaths = [];
     try {
-      const blob = await compressTeamEvidence(file);
       const token = crypto.randomUUID();
-      uploadedPath = currentUser.id + "/team-" + token + ".webp";
-      const { error: uploadError } = await supabaseClient.storage.from("mission-evidence")
-        .upload(uploadedPath, blob, { contentType: "image/webp", cacheControl: "3600", upsert: false });
-      if (uploadError) throw uploadError;
+      for (let index = 0; index < files.length; index++) {
+        const blob = await compressTeamEvidence(files[index]);
+        const path = currentUser.id + "/team-" + token + "-" + (index + 1) + ".webp";
+        const { error: uploadError } = await supabaseClient.storage.from("mission-evidence")
+          .upload(path, blob, { contentType: "image/webp", cacheControl: "3600", upsert: false });
+        if (uploadError) throw uploadError;
+        uploadedPaths.push(path);
+      }
 
       const { error } = await supabaseClient.rpc("submit_team_mission", {
         target_team_id: teamId,
         target_activity_id: activityId,
         submission_description: $("#teamSubmissionDescription").value.trim(),
-        evidence_path: uploadedPath,
+        evidence_paths: uploadedPaths,
         participant_ids: participantIds
       });
       if (error) throw error;
@@ -252,8 +256,8 @@
       event.currentTarget.reset();
       await loadParticipantPicker();
     } catch (error) {
-      if (uploadedPath) {
-        const { error: removeError } = await supabaseClient.storage.from("mission-evidence").remove([uploadedPath]);
+      if (uploadedPaths.length) {
+        const { error: removeError } = await supabaseClient.storage.from("mission-evidence").remove(uploadedPaths);
         if (removeError) console.error("ลบภาพที่อัปโหลดไม่สำเร็จ", removeError);
       }
       setStatus(error.message || "ส่งผลงานไม่สำเร็จ", true);
