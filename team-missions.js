@@ -62,7 +62,7 @@
       .order("requested_at", { ascending: false });
     if (error) throw error;
     myMemberships = data || [];
-    renderMyTeams();
+    await renderMyTeams();
     const leaderTeams = myMemberships.filter(m => m.status === "active" && m.member_role === "leader");
     const select = $("#teamSubmissionTeam");
     const previous = select.value;
@@ -310,6 +310,6 @@
 
   supabaseClient.auth.onAuthStateChange(() => {
     currentUser = null;
-    if (document.querySelector("#page-teams")?.classList.contains("active")) refresh();
+    if (document.querySelector("#page-teams")?.classList.contains("active")) setTimeout(() => refresh(), 0);
   });
 })();
