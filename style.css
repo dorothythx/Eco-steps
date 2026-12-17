@@ -1858,7 +1858,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   background:#174d38;
   color:#fff;
   box-shadow:0 12px 34px rgba(17,54,37,.22);
-  font:600 .88rem/1.5 inherit;
+  font-family:inherit;
+  font-size:.88rem;
+  font-weight:600;
+  line-height:1.5;
   text-align:center;
   overflow-wrap:anywhere;
   opacity:0;
