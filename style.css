@@ -1730,7 +1730,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .team-requests>strong{font-size:.8rem;color:var(--forest)}
 .team-request-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .team-request-row>span{flex:1;min-width:130px;color:var(--muted);font-size:.78rem}
-.team-mini-btn{padding:6px 10px;border:0;border-radius:8px;background:#e8f4eb;color:#245d3e;font:700 .75rem inherit;cursor:pointer}
+.team-mini-btn{padding:6px 10px;border:0;border-radius:8px;background:#e8f4eb;color:#245d3e;font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
 .team-mini-btn--reject{background:#f9eeee;color:#a14c4c}
 .team-activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .team-activity-card{display:flex;flex-direction:column;gap:8px;padding:17px;border:1px solid #e5eee7;border-radius:15px;background:linear-gradient(145deg,#fbfefb,#f4faf5)}
