@@ -356,7 +356,7 @@ async function loadTeamSubmissionReviews(){
   const host=$("teamSubmissionReviewList");if(!host)return;
   host.innerHTML='<p class="muted">กำลังโหลดผลงานทีม...</p>';
   const {data,error}=await supabaseClient.from("team_submissions").select(`
-    id,description,status,created_at,submitted_by,evidence_image,
+    id,description,status,created_at,submitted_by,evidence_image,evidence_images,
     teams(name),
     team_activities(title,bonus_points),
     team_submission_members(user_id,decision,profiles(full_name,class_name))
@@ -372,8 +372,8 @@ async function loadTeamSubmissionReviews(){
     const meta=document.createElement("p");meta.textContent="ส่งเมื่อ "+new Date(item.created_at).toLocaleString("th-TH")+" · โบนัส "+(activity.bonus_points||0)+" คะแนน/คน";
     const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";
     card.append(heading,meta,desc);
-    const imageUrl=await getEvidenceImageUrl(item.evidence_image);
-    if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="หลักฐานกิจกรรมทีม";image.loading="lazy";image.addEventListener("click",()=>openImageModal(imageUrl));card.append(image);}
+    const imagePaths=(item.evidence_images&&item.evidence_images.length?item.evidence_images:[item.evidence_image]).filter(Boolean).slice(0,3);
+    if(imagePaths.length){const gallery=document.createElement("div");gallery.className="team-review-gallery";for(const path of imagePaths){const imageUrl=await getEvidenceImageUrl(path);if(!imageUrl)continue;const image=document.createElement("img");image.src=imageUrl;image.alt="หลักฐานกิจกรรมทีม";image.loading="lazy";image.addEventListener("click",()=>openImageModal(imageUrl));gallery.append(image);}if(gallery.childElementCount)card.append(gallery);}
     const members=item.team_submission_members||[];
     const controls=[];
     const memberHeading=document.createElement("p");memberHeading.textContent="ตรวจสอบรายชื่อผู้เข้าร่วม (เลือกผลการตรวจให้ครบทุกคน)";
