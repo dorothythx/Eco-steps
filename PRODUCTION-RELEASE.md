@@ -56,4 +56,4 @@ Keep Deploy Preview redirect URLs in the Staging project's allow-list.
 
 ## External actions still required
 
-Production Supabase project creation/settings and SQL execution, Netlify environment variables, Auth URL configuration, admin-role setup, and real-device/browser smoke tests require an authorized owner in those dashboards. No changes to `main`, no merge, and no Production deploy are made by this checklist.
+Production Supabase settings and SQL migration execution, Netlify environment variables, Auth URL configuration, admin-role verification, and real-device/browser smoke tests require an authorized owner in those dashboards. No changes to `main`, no merge, and no Production deploy are made by this checklist.
