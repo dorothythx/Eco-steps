@@ -191,7 +191,7 @@ async function getEvidenceImageUrl(value){
 async function loadSubmissions(){
   $("loading").style.display="block";$("loading").textContent="กำลังโหลดรายการ...";
   const {data,error}=await supabaseClient.from("submissions").select(`
-    id,description,status,created_at,user_id,mission_id,before_image,after_image,
+    id,description,status,created_at,user_id,mission_id,before_image,after_image,submitted_by,submission_source,
     profiles!submissions_user_id_fkey(full_name,class_name,student_code),
     missions(title,points)`).eq("status","pending").order("created_at",{ascending:false});
   if(error){console.error(error);$("loading").textContent="โหลดข้อมูลไม่สำเร็จ";return;}
@@ -207,7 +207,7 @@ async function loadSubmissions(){
     student.querySelector("strong").textContent=p.full_name||"ไม่ระบุชื่อ";
     student.querySelector("small").textContent=(p.class_name||"")+" · "+new Date(item.created_at).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
     const mission=document.createElement("div");mission.className="mission";
-    const title=document.createElement("h3");title.textContent=m.title||"ภารกิจ";const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";mission.append(title,desc);
+    const title=document.createElement("h3");title.textContent=m.title||"ภารกิจ";const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";mission.append(title,desc);if(item.submission_source==="admin_assisted"){const tag=document.createElement("small");tag.textContent="ส่งแทนโดยแอดมิน · รอตรวจสอบ";tag.style.cssText="display:inline-block;margin-top:7px;padding:4px 8px;border-radius:8px;background:#fff5df;color:#86601d;font-weight:700";mission.append(tag);}
     const evidence=document.createElement("div");evidence.className="evidence";
     [["ก่อนทำ",before],["หลังทำ",after]].forEach(([label,url])=>{const fig=document.createElement("figure");if(url){const image=document.createElement("img");image.src=url;image.alt=label;image.addEventListener("click",()=>openImageModal(url));fig.append(image);}else{const blank=document.createElement("div");blank.className="no-image";fig.append(blank);}const cap=document.createElement("figcaption");cap.textContent=label;fig.append(cap);evidence.append(fig);});
     const actions=document.createElement("div");actions.className="actions";
