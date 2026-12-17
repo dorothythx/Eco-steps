@@ -1,0 +1,314 @@
+/* ECO-STEPS Team Missions — student workspace */
+(() => {
+  "use strict";
+
+  const $ = (selector) => document.querySelector(selector);
+  const statusEl = $("#teamStatus");
+  if (!statusEl || typeof supabaseClient === "undefined") return;
+
+  let currentUser = null;
+  let myMemberships = [];
+  let activities = [];
+  let selectedTeamMembers = [];
+
+  const setStatus = (message, isError = false) => {
+    statusEl.textContent = message;
+    statusEl.classList.toggle("is-error", isError);
+  };
+  const node = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const makeButton = (text, className, onClick) => {
+    const button = node("button", className, text);
+    button.type = "button";
+    button.addEventListener("click", onClick);
+    return button;
+  };
+
+  async function getUser() {
+    const { data, error } = await supabaseClient.auth.getUser();
+    if (error) throw error;
+    if (!data.user || data.user.is_anonymous) throw new Error("กรุณาเข้าสู่ระบบก่อนใช้งาน Team Missions");
+    currentUser = data.user;
+    return currentUser;
+  }
+
+  async function loadActivities() {
+    const { data, error } = await supabaseClient.from("team_activities")
+      .select("id,title,description,bonus_points,min_members,max_members,starts_at,ends_at")
+      .eq("status", "active").lte("starts_at", new Date().toISOString())
+      .order("starts_at", { ascending: true });
+    if (error) throw error;
+    activities = data || [];
+    renderActivities();
+    const select = $("#teamSubmissionActivity");
+    const previous = select.value;
+    select.replaceChildren(new Option("เลือกกิจกรรม", ""));
+    activities.forEach(activity => {
+      const option = new Option(activity.title + " · โบนัส " + activity.bonus_points + " คะแนน/คน", activity.id);
+      select.add(option);
+    });
+    if (activities.some(a => a.id === previous)) select.value = previous;
+  }
+
+  async function loadMyMemberships() {
+    const { data, error } = await supabaseClient.from("team_members")
+      .select("team_id,user_id,member_role,status,requested_at,teams(id,name,description,created_by,status)")
+      .eq("user_id", currentUser.id)
+      .order("requested_at", { ascending: false });
+    if (error) throw error;
+    myMemberships = data || [];
+    renderMyTeams();
+    const leaderTeams = myMemberships.filter(m => m.status === "active" && m.member_role === "leader");
+    const select = $("#teamSubmissionTeam");
+    const previous = select.value;
+    select.replaceChildren(new Option("เลือกทีม", ""));
+    leaderTeams.forEach(m => select.add(new Option(m.teams?.name || "ทีม", m.team_id)));
+    if (leaderTeams.some(m => m.team_id === previous)) select.value = previous;
+    await loadParticipantPicker();
+  }
+
+  async function loadDiscoverTeams() {
+    const { data, error } = await supabaseClient.from("teams")
+      .select("id,name,description,created_by")
+      .eq("status", "active").order("created_at", { ascending: false }).limit(60);
+    if (error) throw error;
+    const host = $("#discoverTeams");
+    host.replaceChildren();
+    const available = (data || []).filter(team => !myMemberships.some(m => m.team_id === team.id));
+    if (!available.length) {
+      host.append(node("p", "team-empty", "ยังไม่มีทีมอื่นให้เข้าร่วมในขณะนี้"));
+      return;
+    }
+    available.forEach(team => {
+      const card = node("article", "team-list-card");
+      const details = node("div", "team-list-card__details");
+      details.append(node("strong", "", team.name), node("p", "", team.description || "ทีมรักษ์โลกของนักเรียน"));
+      card.append(details, makeButton("ขอเข้าร่วม", "btn btn--outline btn--sm", async () => {
+        try {
+          const { error: joinError } = await supabaseClient.rpc("request_team_join", { target_team_id: team.id });
+          if (joinError) throw joinError;
+          setStatus("ส่งคำขอเข้าร่วมทีม " + team.name + " แล้ว รอหัวหน้าทีมอนุมัตินะ");
+          await refresh();
+        } catch (error) { setStatus(error.message || "ส่งคำขอไม่สำเร็จ", true); }
+      }));
+      host.append(card);
+    });
+  }
+
+  async function renderMyTeams() {
+    const host = $("#myTeams");
+    host.replaceChildren();
+    if (!myMemberships.length) {
+      host.append(node("p", "team-empty", "ยังไม่มีทีมของคุณ ลองสร้างทีมใหม่หรือส่งคำขอเข้าร่วมทีมได้เลย"));
+      return;
+    }
+    for (const membership of myMemberships) {
+      const team = membership.teams || {};
+      const card = node("article", "team-list-card team-list-card--mine");
+      const details = node("div", "team-list-card__details");
+      const title = node("strong", "", team.name || "ทีม");
+      const meta = node("p", "team-muted", membership.status === "pending"
+        ? "⏳ รออนุมัติสมาชิก"
+        : membership.member_role === "leader" ? "👑 หัวหน้าทีม" : "สมาชิกทีม");
+      details.append(title, meta);
+      if (team.description) details.append(node("p", "", team.description));
+      card.append(details);
+      if (membership.status === "active" && membership.member_role === "leader") {
+        const requests = await supabaseClient.from("team_members")
+          .select("user_id,profiles(full_name,class_name)")
+          .eq("team_id", membership.team_id).eq("status", "pending");
+        if (requests.error) throw requests.error;
+        if (requests.data?.length) {
+          const requestBox = node("div", "team-requests");
+          requestBox.append(node("strong", "", "คำขอเข้าร่วม"));
+          requests.data.forEach(request => {
+            const row = node("div", "team-request-row");
+            const profile = request.profiles || {};
+            row.append(node("span", "", (profile.full_name || "นักเรียน") + (profile.class_name ? " · " + profile.class_name : "")));
+            row.append(makeButton("รับ", "team-mini-btn", async () => decideJoin(membership.team_id, request.user_id, true)));
+            row.append(makeButton("ปฏิเสธ", "team-mini-btn team-mini-btn--reject", async () => decideJoin(membership.team_id, request.user_id, false)));
+            requestBox.append(row);
+          });
+          card.append(requestBox);
+        }
+      }
+      host.append(card);
+    }
+  }
+
+  async function decideJoin(teamId, userId, accept) {
+    try {
+      const { error } = await supabaseClient.rpc("decide_team_join", {
+        target_team_id: teamId, target_user_id: userId, accept_request: accept
+      });
+      if (error) throw error;
+      setStatus(accept ? "อนุมัติสมาชิกใหม่แล้ว 🎉" : "ปฏิเสธคำขอแล้ว");
+      await refresh();
+    } catch (error) { setStatus(error.message || "ดำเนินการไม่สำเร็จ", true); }
+  }
+
+  function renderActivities() {
+    const host = $("#teamActivities");
+    host.replaceChildren();
+    if (!activities.length) {
+      host.append(node("p", "team-empty", "ยังไม่มีกิจกรรมกลุ่มที่เปิดรับ"));
+      return;
+    }
+    activities.forEach(activity => {
+      const card = node("article", "team-activity-card");
+      card.append(node("span", "team-activity-card__tag", "TEAM CHALLENGE"));
+      card.append(node("h3", "", activity.title));
+      card.append(node("p", "", activity.description || "ร่วมมือกับเพื่อนเพื่อสร้างการเปลี่ยนแปลงที่ดี"));
+      const meta = node("div", "team-activity-meta");
+      meta.append(node("strong", "", "+" + activity.bonus_points + " คะแนน/คน"));
+      meta.append(node("span", "", "ผู้เข้าร่วม " + activity.min_members + "–" + activity.max_members + " คน"));
+      card.append(meta);
+      if (activity.ends_at) card.append(node("small", "team-muted", "ปิดรับ " + new Date(activity.ends_at).toLocaleString("th-TH", { dateStyle: "medium" })));
+      host.append(card);
+    });
+  }
+
+  async function loadParticipantPicker() {
+    const teamId = $("#teamSubmissionTeam").value;
+    const host = $("#teamParticipantPicker");
+    host.replaceChildren();
+    selectedTeamMembers = [];
+    if (!teamId) {
+      host.append(node("p", "team-muted", "เลือกทีมก่อน เพื่อแสดงรายชื่อสมาชิกที่เข้าร่วมจริง"));
+      return;
+    }
+    const { data, error } = await supabaseClient.from("team_members")
+      .select("user_id,member_role,profiles(full_name,class_name)")
+      .eq("team_id", teamId).eq("status", "active");
+    if (error) throw error;
+    selectedTeamMembers = data || [];
+    host.append(node("strong", "", "ใครมีส่วนร่วมในกิจกรรมนี้?"));
+    host.append(node("p", "team-muted", "เลือกเฉพาะสมาชิกที่ลงมือทำจริง หัวหน้าทีมต้องอยู่ในรายชื่อด้วย"));
+    selectedTeamMembers.forEach(member => {
+      const profile = member.profiles || {};
+      const label = node("label", "team-participant");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = member.user_id;
+      checkbox.checked = member.user_id === currentUser.id;
+      checkbox.disabled = member.user_id === currentUser.id;
+      const text = node("span", "", (profile.full_name || "นักเรียน") + (profile.class_name ? " · " + profile.class_name : "") + (member.member_role === "leader" ? " · หัวหน้าทีม" : ""));
+      label.append(checkbox, text);
+      host.append(label);
+    });
+  }
+
+  async function compressTeamEvidence(file) {
+    if (!file || !file.type.startsWith("image/")) throw new Error("กรุณาเลือกรูปภาพหลักฐาน");
+    if (file.size > 15 * 1024 * 1024) throw new Error("รูปภาพต้องมีขนาดไม่เกิน 15 MB");
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(
+      value => value ? resolve(value) : reject(new Error("แปลงรูปภาพไม่สำเร็จ")), "image/webp", 0.82
+    ));
+    if (blob.type !== "image/webp" || blob.size > 1024 * 1024) throw new Error("รูปภาพหลังบีบอัดต้องเป็น WebP และไม่เกิน 1 MB");
+    return blob;
+  }
+
+  async function submitTeamMission(event) {
+    event.preventDefault();
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    const teamId = $("#teamSubmissionTeam").value;
+    const activityId = $("#teamSubmissionActivity").value;
+    const file = $("#teamEvidence").files?.[0];
+    const participantIds = [...$("#teamParticipantPicker").querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+    if (!teamId || !activityId || !file) return setStatus("กรุณาเลือกทีม กิจกรรม และแนบภาพหลักฐานให้ครบ", true);
+    if (!participantIds.includes(currentUser.id)) return setStatus("หัวหน้าทีมต้องอยู่ในรายชื่อผู้เข้าร่วม", true);
+    const activity = activities.find(item => item.id === activityId);
+    if (activity && (participantIds.length < activity.min_members || participantIds.length > activity.max_members)) {
+      return setStatus("จำนวนผู้เข้าร่วมต้องอยู่ระหว่าง " + activity.min_members + "–" + activity.max_members + " คน", true);
+    }
+
+    submit.disabled = true;
+    submit.textContent = "กำลังส่งผลงาน...";
+    let uploadedPath = null;
+    try {
+      const blob = await compressTeamEvidence(file);
+      const token = crypto.randomUUID();
+      uploadedPath = currentUser.id + "/team-" + token + ".webp";
+      const { error: uploadError } = await supabaseClient.storage.from("mission-evidence")
+        .upload(uploadedPath, blob, { contentType: "image/webp", cacheControl: "3600", upsert: false });
+      if (uploadError) throw uploadError;
+
+      const { error } = await supabaseClient.rpc("submit_team_mission", {
+        target_team_id: teamId,
+        target_activity_id: activityId,
+        submission_description: $("#teamSubmissionDescription").value.trim(),
+        evidence_path: uploadedPath,
+        participant_ids: participantIds
+      });
+      if (error) throw error;
+      setStatus("ส่งผลงานทีมเรียบร้อยแล้ว! รอแอดมินตรวจสอบรายชื่อผู้เข้าร่วม 🌱");
+      event.currentTarget.reset();
+      await loadParticipantPicker();
+    } catch (error) {
+      if (uploadedPath) {
+        const { error: removeError } = await supabaseClient.storage.from("mission-evidence").remove([uploadedPath]);
+        if (removeError) console.error("ลบภาพที่อัปโหลดไม่สำเร็จ", removeError);
+      }
+      setStatus(error.message || "ส่งผลงานไม่สำเร็จ", true);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "ส่งผลงานให้แอดมินตรวจสอบ";
+    }
+  }
+
+  async function refresh() {
+    try {
+      await getUser();
+      await loadActivities();
+      await loadMyMemberships();
+      await loadDiscoverTeams();
+    } catch (error) {
+      $("#discoverTeams").replaceChildren(node("p", "team-empty", error.message || "ไม่สามารถโหลด Team Missions ได้"));
+      setStatus(error.message || "ไม่สามารถโหลด Team Missions ได้", true);
+    }
+  }
+
+  $("#createTeamForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await getUser();
+      const { data, error } = await supabaseClient.rpc("create_team", {
+        team_name: $("#teamName").value.trim(),
+        team_description: $("#teamDescription").value.trim()
+      });
+      if (error) throw error;
+      event.currentTarget.reset();
+      setStatus("สร้างทีมสำเร็จ! คุณเป็นหัวหน้าทีมแล้ว 🎉");
+      await refresh();
+      $("#teamSubmissionTeam").value = data;
+      await loadParticipantPicker();
+    } catch (error) { setStatus(error.message || "สร้างทีมไม่สำเร็จ", true); }
+    finally { button.disabled = false; }
+  });
+
+  $("#teamSubmissionTeam").addEventListener("change", () => loadParticipantPicker().catch(error => setStatus(error.message, true)));
+  $("#teamSubmissionForm").addEventListener("submit", submitTeamMission);
+  $("#refreshTeamsBtn").addEventListener("click", refresh);
+
+  document.querySelectorAll('[data-nav="teams"]').forEach(button => {
+    button.addEventListener("click", () => refresh(), { passive: true });
+  });
+
+  supabaseClient.auth.onAuthStateChange(() => {
+    currentUser = null;
+    if (document.querySelector("#page-teams")?.classList.contains("active")) refresh();
+  });
+})();
