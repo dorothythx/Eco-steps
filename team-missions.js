@@ -119,11 +119,10 @@
       if (team.description) details.append(node("p", "", team.description));
       card.append(details);
       if (membership.status === "active" && membership.member_role === "leader") {
-        const requests = await supabaseClient.from("team_members")
-          .select("user_id,profiles(full_name,class_name)")
-          .eq("team_id", membership.team_id).eq("status", "pending");
+        const requests = await supabaseClient.rpc("get_team_members", { target_team_id: membership.team_id });
         if (requests.error) throw requests.error;
-        if (requests.data?.length) {
+        const pendingRequests = (requests.data || []).filter(request => request.status === "pending");
+        if (pendingRequests.length) {
           const requestBox = node("div", "team-requests");
           requestBox.append(node("strong", "", "คำขอเข้าร่วม"));
           requests.data.forEach(request => {
@@ -182,9 +181,7 @@
       host.append(node("p", "team-muted", "เลือกทีมก่อน เพื่อแสดงรายชื่อสมาชิกที่เข้าร่วมจริง"));
       return;
     }
-    const { data, error } = await supabaseClient.from("team_members")
-      .select("user_id,member_role,profiles(full_name,class_name)")
-      .eq("team_id", teamId).eq("status", "active");
+    const { data, error } = await supabaseClient.rpc("get_team_members", { target_team_id: teamId });
     if (error) throw error;
     selectedTeamMembers = data || [];
     host.append(node("strong", "", "ใครมีส่วนร่วมในกิจกรรมนี้?"));
@@ -197,7 +194,7 @@
       checkbox.value = member.user_id;
       checkbox.checked = member.user_id === currentUser.id;
       checkbox.disabled = member.user_id === currentUser.id;
-      const text = node("span", "", (profile.full_name || "นักเรียน") + (profile.class_name ? " · " + profile.class_name : "") + (member.member_role === "leader" ? " · หัวหน้าทีม" : ""));
+      const text = node("span", "", (member.full_name || "นักเรียน") + (member.class_name ? " · " + member.class_name : "") + (member.member_role === "leader" ? " · หัวหน้าทีม" : ""));
       label.append(checkbox, text);
       host.append(label);
     });
