@@ -40,6 +40,7 @@
     const { data, error } = await supabaseClient.from("team_activities")
       .select("id,title,description,bonus_points,min_members,max_members,starts_at,ends_at")
       .eq("status", "active").lte("starts_at", new Date().toISOString())
+      .or("ends_at.is.null,ends_at.gt." + new Date().toISOString())
       .order("starts_at", { ascending: true });
     if (error) throw error;
     activities = data || [];
@@ -78,7 +79,7 @@
     if (error) throw error;
     const host = $("#discoverTeams");
     host.replaceChildren();
-    const available = (data || []).filter(team => !myMemberships.some(m => m.team_id === team.id));
+    const available = (data || []).filter(team => !myMemberships.some(m => m.team_id === team.id && ["active","pending"].includes(m.status)));
     if (!available.length) {
       host.append(node("p", "team-empty", "ยังไม่มีทีมอื่นให้เข้าร่วมในขณะนี้"));
       return;
