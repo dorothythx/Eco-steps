@@ -322,6 +322,95 @@ async function loadContactMessages(){
 }
 $("refreshContactMessages")?.addEventListener("click",loadContactMessages);
 
+
+async function createTeamActivity(event){
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]');
+  const status=$("teamActivityAdminStatus");
+  button.disabled=true;status.textContent="กำลังสร้างกิจกรรม...";
+  const minMembers=Number($("teamActivityMin").value),maxMembers=Number($("teamActivityMax").value);
+  if(minMembers<2||maxMembers<minMembers){status.textContent="จำนวนสมาชิกไม่ถูกต้อง";button.disabled=false;return;}
+  const endValue=$("teamActivityEnd").value;
+  const payload={
+    title:$("teamActivityTitle").value.trim(),
+    description:$("teamActivityDescription").value.trim(),
+    bonus_points:Number($("teamActivityBonus").value),
+    min_members:minMembers,
+    max_members:maxMembers,
+    starts_at:new Date().toISOString(),
+    ends_at:endValue?new Date(endValue+"T23:59:59").toISOString():null,
+    status:"active",
+    created_by:(await supabaseClient.auth.getUser()).data.user.id
+  };
+  try{
+    const {error}=await supabaseClient.from("team_activities").insert(payload);
+    if(error)throw error;
+    event.currentTarget.reset();
+    $("teamActivityBonus").value=5;$("teamActivityMin").value=2;$("teamActivityMax").value=20;
+    status.textContent="สร้างกิจกรรมกลุ่มเรียบร้อยแล้ว";
+  }catch(error){console.error(error);status.textContent="สร้างกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
+  finally{button.disabled=false;}
+}
+
+async function loadTeamSubmissionReviews(){
+  const host=$("teamSubmissionReviewList");if(!host)return;
+  host.innerHTML='<p class="muted">กำลังโหลดผลงานทีม...</p>';
+  const {data,error}=await supabaseClient.from("team_submissions").select(`
+    id,description,status,created_at,submitted_by,evidence_image,
+    teams(name),
+    team_activities(title,bonus_points),
+    team_submission_members(user_id,decision,profiles(full_name,class_name))
+  `).eq("status","pending").order("created_at",{ascending:true});
+  if(error){console.error("โหลดผลงานทีมไม่สำเร็จ",error);host.innerHTML='<p class="muted">โหลดผลงานทีมไม่สำเร็จ กรุณาตรวจสอบว่าได้ติดตั้ง Team Missions SQL แล้ว</p>';return;}
+  host.innerHTML="";
+  if(!data?.length){host.innerHTML='<p class="muted">ยังไม่มีผลงานทีมที่รอตรวจสอบ</p>';return;}
+  for(const item of data){
+    const card=document.createElement("article");card.className="team-review-card";
+    const teamName=item.teams?.name||"ทีม";
+    const activity=item.team_activities||{};
+    const heading=document.createElement("h4");heading.textContent=teamName+" · "+(activity.title||"กิจกรรมกลุ่ม");
+    const meta=document.createElement("p");meta.textContent="ส่งเมื่อ "+new Date(item.created_at).toLocaleString("th-TH")+" · โบนัส "+(activity.bonus_points||0)+" คะแนน/คน";
+    const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";
+    card.append(heading,meta,desc);
+    const imageUrl=await getEvidenceImageUrl(item.evidence_image);
+    if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="หลักฐานกิจกรรมทีม";image.loading="lazy";image.addEventListener("click",()=>openImageModal(imageUrl));card.append(image);}
+    const members=item.team_submission_members||[];
+    const controls=[];
+    const memberHeading=document.createElement("p");memberHeading.textContent="ตรวจสอบรายชื่อผู้เข้าร่วม (เลือกผลการตรวจให้ครบทุกคน)";
+    card.append(memberHeading);
+    members.forEach(member=>{
+      const row=document.createElement("label");row.className="team-review-member";
+      const profile=member.profiles||{};
+      const name=document.createElement("span");
+      name.textContent=(profile.full_name||"นักเรียน")+(profile.class_name?" · "+profile.class_name:"");
+      const select=document.createElement("select");
+      select.dataset.userId=member.user_id;
+      select.add(new Option("อนุมัติรับโบนัส","approved"));
+      select.add(new Option("ไม่อนุมัติ","rejected"));
+      row.append(name,select);card.append(row);controls.push(select);
+    });
+    const note=document.createElement("textarea");note.placeholder="หมายเหตุถึงทีม (ไม่บังคับ)";note.rows=2;note.style.cssText="width:100%;margin-top:10px;padding:9px;border:1px solid #dce8de;border-radius:8px;font:inherit";
+    const actions=document.createElement("div");actions.className="team-review-actions";
+    const review=document.createElement("button");review.textContent="บันทึกผลตรวจและแจกโบนัส";
+    review.addEventListener("click",async()=>{
+      if(!controls.length){alert("ไม่พบรายชื่อผู้เข้าร่วม");return;}
+      review.disabled=true;review.textContent="กำลังบันทึก...";
+      try{
+        const decisions=controls.map(select=>({user_id:select.dataset.userId,decision:select.value}));
+        const {data,error}=await supabaseClient.rpc("review_team_submission",{
+          target_submission_id:item.id,member_decisions:decisions,admin_note:note.value.trim()
+        });
+        if(error)throw error;
+        if(!data?.success)throw new Error("ระบบไม่สามารถบันทึกผลตรวจได้");
+        alert("บันทึกผลตรวจแล้ว · อนุมัติ "+data.approved_members+" คน · ไม่อนุมัติ "+data.rejected_members+" คน");
+        await loadTeamSubmissionReviews();
+      }catch(error){console.error(error);alert("ตรวจผลงานไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));review.disabled=false;review.textContent="บันทึกผลตรวจและแจกโบนัส";}
+    });
+    actions.append(review);card.append(note,actions);host.append(card);
+  }
+}
+$("createTeamActivityForm")?.addEventListener("submit",createTeamActivity);
+
 const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
 function showGate(message,showLogin=false,showLogout=false){document.body.classList.remove("admin-authorized");gate.hidden=false;gateMessage.textContent=message;loginForm.hidden=!showLogin;logoutBtn.hidden=!showLogout;}
 async function verifyAdminAndLoad(){
@@ -333,7 +422,7 @@ async function verifyAdminAndLoad(){
   const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError){console.error(profileError);showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของ profiles");return;}
   if(profile?.role!=="admin"){showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน",false,true);return;}
-  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats()]);
+  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews()]);
 }
 loginForm.addEventListener("submit",async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล",true);return;}await verifyAdminAndLoad();});
 async function logout(){await supabaseClient.auth.signOut();showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);}
