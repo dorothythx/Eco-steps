@@ -362,5 +362,13 @@ grant execute on function public.decide_team_join(uuid,uuid,boolean) to authenti
 grant execute on function public.submit_team_mission(uuid,uuid,text,text[],uuid[]) to authenticated;
 grant execute on function public.review_team_submission(uuid,jsonb,text) to authenticated;
 
+-- Table privileges are separate from RLS policies.
+-- These grants allow authenticated clients to reach the tables; RLS below remains the access-control boundary.
+grant select, insert, update, delete on public.teams to authenticated;
+grant select, insert, update, delete on public.team_members to authenticated;
+grant select, insert, update, delete on public.team_activities to authenticated;
+grant select, insert, update, delete on public.team_submissions to authenticated;
+grant select, insert, update, delete on public.team_submission_members to authenticated;
+
 -- Refresh PostgREST so newly created tables and RPC signatures are visible immediately.
 notify pgrst, 'reload schema';
