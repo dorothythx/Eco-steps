@@ -29,7 +29,7 @@ Team Missions supports both student-created teams and admin-created group activi
 
 ### Admin workflow
 - Admins create group activities with a per-participant bonus and minimum/maximum participant counts.
-- Admins review the evidence and decide each listed participant separately.
+- Admins review 1–3 evidence images and decide each listed participant separately.
 - Approved participants receive the activity bonus once; rejected participants receive no bonus.
 - The review RPC records each participant decision and updates profile points atomically.
 
@@ -37,7 +37,8 @@ Team Missions supports both student-created teams and admin-created group activi
 1. Confirm the correct **Staging** Supabase project before running SQL. Do not run this migration on Production.
 2. Run `supabase/team-missions-setup.sql` in the Staging Supabase SQL Editor.
 3. The migration expects the existing `profiles` table with `id`, `points`, and `role`, and the existing `public.is_admin()` function.
-4. It reuses the existing private `mission-evidence` Storage bucket. Team evidence is stored under the submitting leader's user folder as a compressed WebP image.
-5. Test with separate student and admin accounts: create a team, request/approve membership, create an activity as admin, submit with a selected participant list, and approve/reject individual participants.
+4. It reuses the existing private `mission-evidence` Storage bucket. Team evidence is stored under the submitting leader's user folder as compressed WebP images (1–3 images per submission, max 1 MB each).
+5. The migration adds `evidence_images`, updates the team submission RPC to accept an array of image paths, and asks PostgREST to reload its schema cache.
+6. Test with separate student and admin accounts: create a team, request/approve membership, create an activity as admin, submit with a selected participant list, and approve/reject individual participants.
 
 The frontend and migration are staged on `feature/email-password-auth` only. They are not a Production release.
