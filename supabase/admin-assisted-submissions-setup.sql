@@ -81,8 +81,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if old.status = 'pending'
-     and new.status = 'approved'
+  if new.status = 'approved'
      and old.submission_source = 'admin_assisted'
      and old.submitted_by = auth.uid() then
     raise exception 'the administrator who submitted this item cannot approve it'
