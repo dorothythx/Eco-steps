@@ -2,13 +2,14 @@
 // SUPABASE CONNECTION
 // ===============================
 
-const SUPABASE_URL = window.ECO_STEPS_CONFIG?.supabaseUrl || (window.ECO_STEPS_CONFIG?.context === "production" ? "" : "https://yfufehjnyonldcrwoakv.supabase.co");
-const SUPABASE_ANON_KEY = window.ECO_STEPS_CONFIG?.supabaseAnonKey || (window.ECO_STEPS_CONFIG?.context === "production" ? "" : "sb_publishable_EDb4NBzdL_RCWNYCstpwXQ_QXuXAo7N");
+const APP_CONFIG = window.ECO_STEPS_CONFIG;
+const SUPABASE_URL = APP_CONFIG?.configured === true ? (APP_CONFIG.supabaseUrl || "") : "";
+const SUPABASE_ANON_KEY = APP_CONFIG?.configured === true ? (APP_CONFIG.supabaseAnonKey || "") : "";
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   document.addEventListener("DOMContentLoaded", () => {
     const notice = document.createElement("div");
-    notice.textContent = "การตั้งค่าฐานข้อมูล Production ยังไม่ครบ กรุณาตั้งค่า SUPABASE_URL และ SUPABASE_ANON_KEY ใน Netlify ก่อนใช้งาน";
+    notice.textContent = "ไม่สามารถโหลดการตั้งค่าฐานข้อมูลได้ กรุณาตรวจสอบ Netlify Function และ Environment Variables ก่อนใช้งาน";
     notice.style.cssText = "position:fixed;inset:12px 12px auto;z-index:99999;padding:16px 18px;background:#fff4e5;color:#754500;border:1px solid #e7c98d;border-radius:12px;font:600 14px/1.5 sans-serif;box-shadow:0 8px 24px #0002";
     document.body.appendChild(notice);
   });
