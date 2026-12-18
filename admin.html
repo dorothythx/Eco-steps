@@ -1,851 +1,640 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Eco Steps - Admin Review</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    :root {
-      --forest: #1b4332;
-      --pine: #2d6a4f;
-      --leaf: #52b788;
-      --leaf-light: #95d5b2;
-      --mint: #d8f3dc;
-      --cream: #f8f5e9;
-      --sun-soft: #fff4bd;
-      --muted: #6b7c72;
-      --white: #ffffff;
-      --danger: #c85c5c;
-
-      --shadow-sm: 0 4px 12px rgba(27, 67, 50, .07);
-      --shadow-md: 0 12px 28px rgba(27, 67, 50, .10);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
-      color: var(--forest);
-
-      background:
-        radial-gradient(
-          circle at 8% 12%,
-          rgba(149, 213, 178, .28) 0 70px,
-          transparent 71px
-        ),
-        radial-gradient(
-          circle at 92% 88%,
-          rgba(244, 211, 94, .18) 0 90px,
-          transparent 91px
-        ),
-        var(--cream);
-    }
-
-    .container {
-      width: min(1080px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 42px 0 60px;
-    }
-
-    /* =========================
-       HEADER
-       ========================= */
-
-    .container > h1 {
-      margin: 0;
-      text-align: left;
-      font-size: clamp(1.8rem, 4vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: -.5px;
-    }
-
-    #loading {
-      margin: 8px 0 28px;
-      color: var(--muted);
-      font-size: .95rem;
-    }
-
-    /* =========================
-       SUBMISSION CARD
-       ========================= */
-
-    .submission {
-      position: relative;
-
-      margin: 18px 0;
-      padding: 24px;
-
-      background: var(--white);
-      border: 1px solid rgba(82, 183, 136, .18);
-      border-radius: 24px;
-
-      box-shadow: var(--shadow-sm);
-
-      overflow: hidden;
-
-      transition:
-        transform .2s ease,
-        box-shadow .2s ease,
-        border-color .2s ease;
-    }
-
-    .submission:hover {
-      transform: translateY(-4px);
-      border-color: rgba(82, 183, 136, .35);
-      box-shadow: var(--shadow-md);
-    }
-
-    .submission::before {
-      content: "🍃";
-      position: absolute;
-      top: 12px;
-      right: 16px;
-      font-size: 1.7rem;
-      opacity: .25;
-      transform: rotate(15deg);
-    }
-
-    .submission h2 {
-      margin: 0 0 18px;
-      padding-right: 40px;
-
-      color: var(--forest);
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-
-    /* =========================
-       INFO
-       ========================= */
-
-    .info {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-
-      margin: 9px 0;
-
-      color: var(--muted);
-      font-size: .92rem;
-      line-height: 1.5;
-    }
-
-    .info b {
-      min-width: 90px;
-      color: var(--forest);
-    }
-
-    /* =========================
-       STATUS
-       ========================= */
-
-    .status {
-      display: inline-flex;
-
-      margin-top: 14px;
-      padding: 6px 11px;
-
-      border-radius: 999px;
-      background: var(--sun-soft);
-      color: var(--forest);
-
-      font-size: .78rem;
-      font-weight: 800;
-    }
-
-    /* =========================
-       EVIDENCE
-       ========================= */
-
-    .evidence {
-      margin-top: 20px;
-      padding: 16px;
-
-      background: #f7fbf8;
-      border: 1px solid rgba(82, 183, 136, .18);
-      border-radius: 18px;
-    }
-
-    .evidence h3 {
-      margin: 0 0 14px;
-
-      font-size: 1rem;
-      color: var(--forest);
-    }
-
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .evidence-item {
-      text-align: center;
-    }
-
-    .evidence-label {
-      margin-bottom: 8px;
-
-      font-size: .8rem;
-      font-weight: 800;
-      color: var(--pine);
-    }
-
-    .evidence-item img {
-      display: block;
-
-      width: 100%;
-      height: 150px;
-
-      object-fit: cover;
-
-      border-radius: 14px;
-      border: 1px solid rgba(82, 183, 136, .2);
-
-      cursor: pointer;
-
-      transition:
-        transform .2s ease,
-        box-shadow .2s ease;
-    }
-
-    .evidence-item img:hover {
-      transform: scale(1.02);
-
-      box-shadow:
-        0 6px 16px rgba(27, 67, 50, .15);
-    }
-
-    .no-image {
-      height: 150px;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      border-radius: 14px;
-
-      background: #eef5f0;
-      color: var(--muted);
-
-      font-size: .85rem;
-    }
-
-    /* =========================
-       BUTTONS
-       ========================= */
-
-    .buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 18px;
-    }
-
-    button {
-      min-height: 44px;
-      padding: 10px 18px;
-
-      border: 0;
-      border-radius: 14px;
-
-      cursor: pointer;
-
-      font-family: inherit;
-      font-size: .88rem;
-      font-weight: 800;
-
-      transition:
-        transform .18s ease,
-        box-shadow .18s ease,
-        opacity .18s ease;
-    }
-
-    button:hover {
-      transform: translateY(-2px);
-    }
-
-    button:active {
-      transform: translateY(0);
-    }
-
-    .approve {
-      background: var(--pine);
-      color: white;
-
-      box-shadow:
-        0 5px 12px rgba(45, 106, 79, .2);
-    }
-
-    .approve:hover {
-      background: var(--forest);
-
-      box-shadow:
-        0 8px 16px rgba(45, 106, 79, .25);
-    }
-
-    .reject {
-      background: #f3f5f3;
-      color: var(--danger);
-
-      border: 1px solid #e4e9e5;
-    }
-
-    .reject:hover {
-      background: #fceeee;
-    }
-
-    /* =========================
-       EMPTY STATE
-       ========================= */
-
-    #submissionList > p {
-      margin: 30px 0;
-      padding: 38px 20px;
-
-      text-align: center;
-
-      background: rgba(255,255,255,.8);
-
-      border: 1px dashed var(--leaf-light);
-      border-radius: 22px;
-
-      color: var(--pine);
-      font-weight: 700;
-    }
-
-    /* =========================
-       IMAGE MODAL
-       ========================= */
-
-    .image-modal {
-      display: none;
-
-      position: fixed;
-      z-index: 9999;
-
-      inset: 0;
-
-      padding: 30px;
-
-      background: rgba(0, 0, 0, .75);
-
-      align-items: center;
-      justify-content: center;
-    }
-
-    .image-modal.show {
-      display: flex;
-    }
-
-    .image-modal img {
-      max-width: 90vw;
-      max-height: 85vh;
-
-      object-fit: contain;
-
-      border-radius: 16px;
-
-      box-shadow:
-        0 10px 40px rgba(0, 0, 0, .3);
-    }
-
-    .image-modal-close {
-      position: fixed;
-
-      top: 18px;
-      right: 24px;
-
-      width: 44px;
-      height: 44px;
-
-      padding: 0;
-
-      border-radius: 50%;
-
-      background: white;
-      color: var(--forest);
-
-      font-size: 24px;
-      line-height: 44px;
-      text-align: center;
-    }
-
-    /* =========================
-       DECORATIVE FOOTER
-       ========================= */
-
-    .container::after {
-      content: "🌿  ตรวจสอบภารกิจ • อนุมัติคะแนน • ดูแลก้าวเล็ก ๆ ของนักเรียน  🌱";
-
-      display: block;
-
-      margin-top: 26px;
-      padding: 14px 18px;
-
-      border-radius: 16px;
-
-      background: var(--mint);
-      color: var(--pine);
-
-      font-size: .85rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    /* =========================
-       MOBILE
-       ========================= */
-
-    @media (max-width: 600px) {
-
-      .container {
-        width: min(100% - 22px, 560px);
-        padding: 26px 0 40px;
-      }
-
-      .container > h1 {
-        font-size: 1.65rem;
-      }
-
-      .container::after {
-        font-size: .76rem;
-        line-height: 1.6;
-      }
-
-      .submission {
-        padding: 20px 17px;
-        border-radius: 20px;
-      }
-
-      .submission h2 {
-        font-size: 1.05rem;
-        margin-bottom: 16px;
-      }
-
-      .info {
-        display: block;
-        margin: 10px 0;
-        font-size: .85rem;
-      }
-
-      .info b {
-        display: inline-block;
-        min-width: 76px;
-      }
-
-      .evidence-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-
-      .evidence-item img,
-      .no-image {
-        height: 110px;
-      }
-
-      .buttons {
-        flex-direction: column;
-      }
-
-      button {
-        width: 100%;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eco Steps · Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--forest:#245b43;--green:#438b68;--mint:#e9f5ec;--pale:#f5f8f5;--ink:#24352c;--muted:#829087;--line:#e7eee8;--red:#c95f5f;--shadow:0 12px 34px rgba(31,72,49,.08)}
+*{box-sizing:border-box}body{margin:0;background:#f7faf7;color:var(--ink);font-family:Inter,"Noto Sans Thai",Arial,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0}
+#adminGate{width:min(420px,calc(100% - 32px));margin:12vh auto;padding:28px;background:white;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+#adminGate h1{margin:0 0 8px;color:var(--forest)}#adminGate p{color:var(--muted);line-height:1.6}
+#adminGate label{display:block;margin:14px 0 6px;font-weight:700}#adminGate input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px}
+#adminGate button{margin-top:16px;width:100%;padding:12px;border-radius:12px;background:var(--forest);color:white}
+#adminGate[hidden]{display:none!important}.app{display:none}body.admin-authorized .app{display:block}
+.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1240px)/2))}
+.brand{display:flex;align-items:center;gap:10px;color:var(--forest);font-weight:800;font-size:18px}.brand-mark{width:38px;height:38px;border-radius:13px;background:var(--mint);display:grid;place-items:center;font-size:21px}
+.logout{background:#f2f6f2;color:var(--forest);padding:10px 15px;border-radius:12px;font-weight:700}
+main{width:min(1240px,calc(100% - 40px));margin:34px auto 100px}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:22px}.heading h1{font-size:clamp(24px,3vw,32px);margin:0 0 6px;color:#213b2d}.heading p{margin:0;color:var(--muted);font-size:14px}
+.pending-count{background:var(--mint);color:var(--forest);border-radius:999px;padding:9px 15px;font-weight:800;white-space:nowrap}
+.stats{background:white;border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:28px;box-shadow:var(--shadow)}
+.stats-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.stats-head h2{margin:0;font-size:17px;color:var(--forest)}
+.periods{display:flex;gap:5px;background:#f2f6f2;padding:4px;border-radius:12px}.periods button{padding:8px 13px;border-radius:9px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}.periods button.active{background:white;color:var(--forest);box-shadow:0 2px 7px #1b43320e}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stat{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fcfefc}.stat-label{font-size:13px;color:var(--muted);font-weight:700}.stat-number{font-size:34px;font-weight:800;line-height:1.25;margin-top:5px;color:var(--forest);font-variant-numeric:tabular-nums}.stat.approved .stat-number{color:var(--green)}.stat.rejected .stat-number{color:var(--red)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}.section-head h2{font-size:19px;margin:0;color:var(--forest)}.section-head span{font-size:13px;color:var(--muted)}
+#loading{color:var(--muted);padding:18px 0}
+.submission{background:white;border:1px solid var(--line);border-radius:19px;padding:18px 20px;margin:12px 0;display:grid;grid-template-columns:minmax(145px,1.05fr) minmax(190px,1.25fr) minmax(190px,1.2fr) auto;align-items:center;gap:18px;box-shadow:0 5px 18px rgba(31,72,49,.035)}
+.student{display:flex;align-items:center;gap:12px;min-width:0}.avatar{width:46px;height:46px;border-radius:15px;background:#edf5ee;display:grid;place-items:center;font-size:22px;flex:none}.student strong{display:block;font-size:14px}.student small,.muted{color:var(--muted);font-size:12px}.mission h3{margin:0 0 5px;font-size:14px;color:var(--forest)}.mission p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.evidence{display:flex;gap:8px}.evidence figure{margin:0;flex:1;min-width:0;position:relative}.evidence img,.no-image{display:block;width:100%;height:78px;object-fit:cover;border-radius:11px;background:#f0f5f0}.evidence figcaption{text-align:center;font-size:10px;color:var(--muted);margin-top:4px}.actions{display:flex;flex-direction:column;gap:7px;min-width:94px}.actions button{padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}.approve{background:#e7f5eb;color:#28764d}.reject{background:#fff0ef;color:#bd5555}
+.empty{padding:44px 20px;text-align:center;border:1px dashed #cbded0;border-radius:18px;background:#fff;color:var(--muted)}
+.image-modal{display:none;position:fixed;inset:0;background:#14251dcc;z-index:30;align-items:center;justify-content:center;padding:24px}.image-modal.show{display:flex}.image-modal img{max-width:92vw;max-height:88vh;border-radius:16px}.image-modal button{position:absolute;right:20px;top:18px;border-radius:50%;width:42px;height:42px;background:white;font-size:24px}
+.fab{position:fixed;right:28px;bottom:26px;width:58px;height:58px;border-radius:20px;background:var(--forest);color:white;font-size:25px;box-shadow:0 9px 24px #1b433244;z-index:22}.fab:hover{transform:translateY(-2px)}
+.popup-backdrop{display:none;position:fixed;inset:0;background:#1a30231f;z-index:20}.popup-backdrop.show{display:block}.popup{display:none;position:fixed;right:28px;bottom:96px;width:min(380px,calc(100vw - 28px));max-height:min(78vh,650px);overflow:auto;background:white;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 20px 60px #183b2940;z-index:23}.popup.show{display:block}.popup-head{display:flex;align-items:center;justify-content:space-between}.popup-head h2{margin:0;font-size:18px;color:var(--forest)}.popup-close{width:32px;height:32px;border-radius:10px;background:#f2f6f2;color:var(--forest);font-size:20px}
+.popup p{font-size:13px;color:var(--muted);line-height:1.6}.popup label{display:block;font-weight:700;font-size:13px;margin:14px 0 7px}.popup input{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px}.popup-actions{display:flex;gap:8px;margin-top:12px}.popup-actions button{flex:1;padding:11px 8px;border-radius:11px;font-weight:800;font-size:12px}.secondary{background:#eef5ef;color:var(--forest)}.danger{background:#c95f5f;color:white}#cleanupPreview{font-size:12px;color:var(--forest);font-weight:700;margin-top:12px;line-height:1.5}
+@media(max-width:850px){main{width:min(100% - 28px,680px);margin-top:24px}.submission{grid-template-columns:1fr 1fr;gap:12px}.student{grid-column:1}.mission{grid-column:2}.evidence{grid-column:1}.actions{grid-column:2;flex-direction:row;align-self:center}.actions button{flex:1}.topbar{padding:0 16px}}
+@media(max-width:520px){.heading{align-items:start;flex-direction:column}.stats{padding:16px}.stats-head{align-items:flex-start;flex-direction:column}.stat{padding:14px}.stat-number{font-size:29px}.submission{grid-template-columns:1fr;padding:16px;gap:12px}.student,.mission,.evidence,.actions{grid-column:1}.evidence img,.no-image{height:100px}.actions{flex-direction:row}.actions button{width:50%}.fab{right:18px;bottom:18px}.popup{right:14px;bottom:86px}}
+
+.contact-inbox{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.contact-inbox .popup-head{gap:8px}.contact-inbox .popup-head h2{font-size:15px}.contact-message{padding:12px 0;border-bottom:1px solid var(--line)}.contact-message strong{display:block;color:var(--forest);font-size:13px}.contact-message p{margin:5px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.contact-message small{color:var(--muted);font-size:10px}
+
+.team-admin-panel{margin:0 0 30px;padding:22px;border:1px solid #dcebe0;border-radius:18px;background:#fff}
+.assisted-panel{border-color:#cfe3d4;background:linear-gradient(135deg,#fff 0%,#f8fcf8 100%)}
+.assisted-wide{grid-column:1/-1}
+#assistedAdminStatus{min-height:20px;margin:8px 0;color:#28764c;font-size:12px;line-height:1.5}
+#adminAssistedForm select{width:100%;padding:10px;border:1px solid #dce8de;border-radius:9px;background:#fff;font:inherit;color:#244d38}
+#adminAssistedForm input[type=file]{font-size:12px}
+#adminAssistedForm button{background:#245b43}
+
+.team-admin-heading>div>span{font-size:10px;letter-spacing:.14em;font-weight:800;color:#397c55}
+.team-admin-heading h2{margin:5px 0;color:#174a35;font-size:21px}
+.team-admin-heading p,.team-admin-panel .muted{color:#78877d;font-size:13px}
+.team-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 10px}
+.team-admin-form label{display:grid;gap:6px;color:#355b46;font-size:12px;font-weight:700}
+.team-admin-form input,.team-admin-form textarea{width:100%;padding:10px;border:1px solid #dce8de;border-radius:9px;font:inherit;color:#244d38}
+.team-admin-form button{align-self:end;padding:11px 16px;border:0;border-radius:9px;background:#276443;color:#fff;font-weight:700;cursor:pointer}
+#teamActivityAdminStatus{min-height:20px;color:#28764c;font-size:12px;margin:6px 0 18px}
+.team-review-card{margin:12px 0;padding:16px;border:1px solid #e0ebe2;border-radius:13px;background:#fbfdfb}
+.team-review-card h4{margin:0 0 4px;color:#174a35}
+.team-review-card p{margin:5px 0;color:#66766b;font-size:12px;white-space:pre-wrap}
+.team-review-card>img{display:block;max-width:min(100%,420px);max-height:260px;object-fit:contain;margin:12px 0;border-radius:10px;background:#eef4ef}.team-review-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.team-review-gallery img{width:100%;height:120px;object-fit:cover;border-radius:10px;background:#eef4ef;cursor:zoom-in}@media(max-width:520px){.team-review-gallery img{height:94px}}
+.team-review-member{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e7eee8;font-size:12px}
+.team-review-member select{padding:7px;border:1px solid #d8e6dc;border-radius:8px;background:#fff}
+.team-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.team-review-actions button{padding:9px 13px;border:0;border-radius:8px;background:#276443;color:#fff;font-weight:700;cursor:pointer}
+.team-review-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.team-admin-form{grid-template-columns:1fr}.team-admin-panel{padding:15px}.team-review-member{grid-template-columns:1fr 110px}}
+
+.team-activity-admin-card{margin:10px 0;padding:14px;border:1px solid #e0ebe2;border-radius:13px;background:#fbfdfb}
+.team-activity-admin-card__top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.team-activity-admin-card h4{margin:0 0 5px;color:#174a35}
+.team-activity-admin-card p{margin:4px 0;color:#66766b;font-size:12px;white-space:pre-wrap}
+.team-activity-admin-card__meta{font-weight:700}
+.team-activity-status{flex:0 0 auto;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800}
+.team-activity-status.is-active{background:#e7f4e9;color:#24613c}
+.team-activity-status.is-closed{background:#f0eeee;color:#6c6868}
+.team-activity-admin-card__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.team-activity-admin-card__actions button{padding:8px 11px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.team-activity-close{background:#e8f2eb;color:#225d3b}
+.team-activity-delete{background:#fff0ef;color:#a33d37}
+.team-activity-delete:disabled{background:#f1f1f1;color:#8a8a8a;cursor:not-allowed}
+@media(max-width:560px){.team-activity-admin-card__top{flex-direction:column}.team-activity-status{align-self:flex-start}}
+</style>
 </head>
-
 <body>
-
-  <div class="container">
-
-    <h1>🌱 Eco Steps Admin Review</h1>
-
-    <p id="loading">กำลังโหลดรายการ...</p>
-
-    <div id="submissionList"></div>
-
+<section id="adminGate">
+  <h1>🌱 Eco Steps Admin</h1><p id="gateMessage">กำลังตรวจสอบสิทธิ์...</p>
+  <form id="adminLoginForm" hidden>
+    <label for="adminEmail">อีเมลแอดมิน</label><input id="adminEmail" type="email" autocomplete="username" required>
+    <label for="adminPassword">รหัสผ่าน</label><input id="adminPassword" type="password" autocomplete="current-password" required>
+    <button type="submit">เข้าสู่ระบบ</button>
+  </form>
+  <button id="adminLogoutBtn" type="button" hidden>ออกจากระบบ</button>
+</section>
+<div class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">🌱</span><span>Eco Steps <small style="display:block;font-size:10px;color:#87978c;font-weight:500">Admin Panel</small></span></div><button class="logout" id="topLogout">ออกจากระบบ ↗</button></header>
+  <main>
+    <section class="team-admin-panel">
+      <div class="team-admin-heading"><div><span>TEAM MISSIONS</span><h2>จัดการกิจกรรมกลุ่ม</h2><p>สร้างกิจกรรมสำหรับทีม พร้อมกำหนดโบนัสและจำนวนสมาชิก</p></div></div>
+      <form id="createTeamActivityForm" class="team-admin-form">
+        <label>ชื่อกิจกรรม<input id="teamActivityTitle" maxlength="100" required placeholder="เช่น Green School Cleanup"></label>
+        <label>รายละเอียด<textarea id="teamActivityDescription" maxlength="1200" rows="2" placeholder="อธิบายสิ่งที่ทีมต้องทำ"></textarea></label>
+        <label>โบนัสต่อสมาชิก (คะแนน)<input id="teamActivityBonus" type="number" min="1" max="100" value="5" required></label>
+        <label>จำนวนสมาชิกขั้นต่ำ<input id="teamActivityMin" type="number" min="2" max="50" value="2" required></label>
+        <label>จำนวนสมาชิกสูงสุด<input id="teamActivityMax" type="number" min="2" max="100" value="20" required></label>
+        <label>วันปิดรับ (ไม่บังคับ)<input id="teamActivityEnd" type="date"></label>
+        <button type="submit">＋ สร้างกิจกรรมกลุ่ม</button>
+      </form>
+      <div id="teamActivityAdminStatus" role="status"></div>
+      <h3>กิจกรรมกลุ่มทั้งหมด</h3>
+      <p class="muted">แอดมินสามารถปิดกิจกรรมได้เองเมื่อเห็นว่างานเสร็จแล้ว ส่วนกิจกรรมที่มีประวัติส่งผลงานจะลบไม่ได้ เพื่อเก็บประวัติไว้</p>
+      <div id="teamActivityAdminList"><p class="muted">กำลังโหลดกิจกรรม...</p></div>
+      <h3>ผลงานทีมที่รอตรวจสอบ</h3>
+      <div id="teamSubmissionReviewList"><p class="muted">กำลังโหลดผลงานทีม...</p></div>
+    </section>
+    <section class="team-admin-panel assisted-panel">
+      <div class="team-admin-heading"><div><span>ADMIN ASSISTED SUBMISSION</span><h2>ส่งภารกิจแทนนักเรียน</h2><p>เลือกนักเรียนและภารกิจจากหน้า Mission เพื่อบันทึกผลงานแทน โดยคะแนนจะยึดตามภารกิจเดิมและรอตรวจสอบตามปกติ</p></div></div>
+      <form id="adminAssistedForm" class="team-admin-form">
+        <label>นักเรียนผู้รับคะแนน
+          <select id="assistedStudent" required><option value="">กำลังโหลดรายชื่อนักเรียน...</option></select>
+        </label>
+        <label>ภารกิจจากหน้า Mission
+          <select id="assistedMission" required><option value="">กำลังโหลดภารกิจ...</option></select>
+        </label>
+        <label class="assisted-wide">รายละเอียดและสถานที่
+          <textarea id="assistedDescription" maxlength="1200" rows="3" placeholder="บันทึกว่านักเรียนทำอะไร ที่ไหน และรายละเอียดที่จำเป็น"></textarea>
+        </label>
+        <label>ภาพก่อนทำ
+          <input id="assistedBefore" type="file" accept="image/*" required>
+        </label>
+        <label>ภาพหลังทำ
+          <input id="assistedAfter" type="file" accept="image/*" required>
+        </label>
+        <button id="assistedSubmitButton" type="submit">ส่งภารกิจแทนนักเรียน</button>
+      </form>
+      <div id="assistedAdminStatus" role="status" aria-live="polite"></div>
+      <p class="muted">หมายเหตุ: รายการจะถูกส่งเป็น “รอตรวจสอบ” แอดมินผู้ส่งไม่สามารถอนุมัติรายการของตนเองได้โดยอัตโนมัติ คะแนนจะเข้าบัญชีนักเรียนเมื่อผ่านการอนุมัติเท่านั้น</p>
+    </section>
+    <div class="heading"><div><h1>ตรวจสอบภารกิจใหม่</h1><p>ตรวจสอบและอนุมัติภารกิจของนักเรียนอย่างรวดเร็ว</p></div><div class="pending-count" id="pendingCount">รอตรวจ 0 รายการ</div></div>
+    <div class="section-head"><h2>ภารกิจที่รอการตรวจสอบ</h2><span>แสดงเฉพาะรายการที่ยังรอตรวจ</span></div>
+    <p id="loading">กำลังโหลดรายการ...</p><div id="submissionList"></div>
+  </main>
+</div>
+<button class="fab" id="adminFab" type="button" aria-label="เปิดเครื่องมือแอดมิน">☰</button>
+<div class="popup-backdrop" id="popupBackdrop"></div>
+<section class="popup" id="adminPopup" aria-label="เครื่องมือแอดมิน">
+  <div class="popup-head"><h2>เครื่องมือแอดมิน</h2><button class="popup-close" id="closePopup" type="button">×</button></div>
+  <section class="stats" style="margin:16px 0 18px;padding:16px">
+    <div class="stats-head"><h2>สรุปผลการตรวจภารกิจ</h2><div class="periods" role="group" aria-label="ช่วงเวลาสรุป"><button class="active" data-period="day">วันนี้</button><button data-period="month">เดือนนี้</button><button data-period="year">ปีนี้</button></div></div>
+    <div class="stat-grid">
+      <div class="stat approved"><div class="stat-label">อนุมัติแล้ว</div><div class="stat-number" id="approvedCount">—</div></div>
+      <div class="stat rejected"><div class="stat-label">ไม่อนุมัติ</div><div class="stat-number" id="rejectedCount">—</div></div>
+    </div>
+  </section>
+  <p>จัดการภาพหลักฐานเก่าได้ที่นี่ ระบบจะเก็บประวัติภารกิจและคะแนนไว้ และลบเฉพาะภาพของรายการที่ตรวจแล้วเท่านั้น</p>
+  <label for="cleanupBeforeDate">ลบภาพภารกิจที่ส่งก่อนวันที่</label><input id="cleanupBeforeDate" type="date">
+  <div class="popup-actions"><button class="secondary" id="previewCleanupButton" type="button">ตรวจสอบจำนวน</button><button class="danger" id="cleanupButton" type="button" disabled>ลบภาพ</button></div>
+  <div id="cleanupPreview" role="status">เลือกวันที่แล้วกดตรวจสอบจำนวนภาพ</div>
+  <div class="contact-inbox">
+    <div class="popup-head"><h2>ข้อความติดต่อจากผู้ใช้</h2><button class="secondary" id="refreshContactMessages" type="button">รีเฟรช</button></div>
+    <div id="contactMessagesList"><p class="muted">กำลังโหลดข้อความ...</p></div>
   </div>
+</section>
+<div id="imageModal" class="image-modal" onclick="closeImageModal()"><button onclick="closeImageModal()">×</button><img id="modalImage" alt="หลักฐานภารกิจ" onclick="event.stopPropagation()"></div>
+<script src="/.netlify/functions/app-config"></script>
+<script>
+const APP_CONFIG=window.ECO_STEPS_CONFIG;
+const SUPABASE_URL=APP_CONFIG?.configured===true?(APP_CONFIG.supabaseUrl||""):"";
+const SUPABASE_ANON_KEY=APP_CONFIG?.configured===true?(APP_CONFIG.supabaseAnonKey||""):"";
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const notice = document.createElement("div");
+    notice.textContent = "ไม่สามารถโหลดการตั้งค่าฐานข้อมูลได้ กรุณาตรวจสอบ Netlify Function และ Environment Variables ก่อนใช้งาน";
+    notice.style.cssText = "position:fixed;inset:12px 12px auto;z-index:99999;padding:16px 18px;background:#fff4e5;color:#754500;border:1px solid #e7c98d;border-radius:12px;font:600 14px/1.5 sans-serif;box-shadow:0 8px 24px #0002";
+    document.body.appendChild(notice);
+  });
+  throw new Error("ECO-STEPS: Production Supabase environment variables are missing.");
+}
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+let activePeriod="day",cleanupCandidates=[];
 
-  <!-- IMAGE MODAL -->
-  <div
-    id="imageModal"
-    class="image-modal"
-    onclick="closeImageModal()"
-  >
-    <button
-      class="image-modal-close"
-      onclick="closeImageModal()"
-    >
-      ×
-    </button>
+function getPeriodRange(period){
+  const now=new Date(),start=new Date(now),end=new Date(now);
+  if(period==="day"){start.setHours(0,0,0,0);end.setDate(end.getDate()+1);end.setHours(0,0,0,0);}
+  if(period==="month"){start.setDate(1);start.setHours(0,0,0,0);end.setMonth(end.getMonth()+1,1);end.setHours(0,0,0,0);}
+  if(period==="year"){start.setMonth(0,1);start.setHours(0,0,0,0);end.setFullYear(end.getFullYear()+1,0,1);end.setHours(0,0,0,0);}
+  return {start:start.toISOString(),end:end.toISOString()};
+}
+async function loadStats(){
+  $("approvedCount").textContent="…";$("rejectedCount").textContent="…";
+  const range=getPeriodRange(activePeriod);
+  const {data,error}=await supabaseClient.from("submissions").select("status,reviewed_at")
+    .in("status",["approved","rejected"]).gte("reviewed_at",range.start).lt("reviewed_at",range.end);
+  if(error){console.error("โหลดสรุปผลไม่สำเร็จ",error);$("approvedCount").textContent="—";$("rejectedCount").textContent="—";return;}
+  $("approvedCount").textContent=(data||[]).filter(x=>x.status==="approved").length.toLocaleString("th-TH");
+  $("rejectedCount").textContent=(data||[]).filter(x=>x.status==="rejected").length.toLocaleString("th-TH");
+}
+document.querySelectorAll("[data-period]").forEach(button=>button.addEventListener("click",()=>{
+  activePeriod=button.dataset.period;
+  document.querySelectorAll("[data-period]").forEach(x=>x.classList.toggle("active",x===button));
+  loadStats();
+}));
+function isStoragePath(value){return !!value&&!value.startsWith("data:image/")&&!value.startsWith("https://");}
+async function getEvidenceImageUrl(value){
+  if(!value)return null;if(value.startsWith("data:image/")||value.startsWith("https://"))return value;
+  const {data,error}=await supabaseClient.storage.from("mission-evidence").createSignedUrl(value,3600);
+  if(error){console.error("เปิดภาพไม่สำเร็จ",error);return null;}return data?.signedUrl||null;
+}
+async function loadSubmissions(){
+  $("loading").style.display="block";$("loading").textContent="กำลังโหลดรายการ...";
+  const {data,error}=await supabaseClient.from("submissions").select(`
+    id,description,status,created_at,user_id,mission_id,before_image,after_image,submitted_by,submission_source,
+    profiles!submissions_user_id_fkey(full_name,class_name,student_code),
+    missions(title,points)`).eq("status","pending").order("created_at",{ascending:false});
+  if(error){console.error(error);$("loading").textContent="โหลดข้อมูลไม่สำเร็จ";return;}
+  $("loading").style.display="none";$("pendingCount").textContent="รอตรวจ "+(data?.length||0)+" รายการ";
+  const list=$("submissionList");list.innerHTML="";
+  if(!data?.length){list.innerHTML='<div class="empty">🎉 ไม่มีภารกิจที่รอการตรวจสอบ</div>';return;}
+  for(const item of data){
+    const [before,after]=await Promise.all([getEvidenceImageUrl(item.before_image),getEvidenceImageUrl(item.after_image)]);
+    const p=item.profiles||{},m=item.missions||{};
+    const card=document.createElement("article");card.className="submission";
+    const student=document.createElement("div");student.className="student";
+    student.innerHTML='<div class="avatar">🌿</div><div><strong></strong><small></small></div>';
+    student.querySelector("strong").textContent=p.full_name||"ไม่ระบุชื่อ";
+    student.querySelector("small").textContent=(p.class_name||"")+" · "+new Date(item.created_at).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
+    const mission=document.createElement("div");mission.className="mission";
+    const title=document.createElement("h3");title.textContent=m.title||"ภารกิจ";const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";mission.append(title,desc);if(item.submission_source==="admin_assisted"){const tag=document.createElement("small");tag.textContent="ส่งแทนโดยแอดมิน · รอตรวจสอบ";tag.style.cssText="display:inline-block;margin-top:7px;padding:4px 8px;border-radius:8px;background:#fff5df;color:#86601d;font-weight:700";mission.append(tag);}
+    const evidence=document.createElement("div");evidence.className="evidence";
+    [["ก่อนทำ",before],["หลังทำ",after]].forEach(([label,url])=>{const fig=document.createElement("figure");if(url){const image=document.createElement("img");image.src=url;image.alt=label;image.addEventListener("click",()=>openImageModal(url));fig.append(image);}else{const blank=document.createElement("div");blank.className="no-image";fig.append(blank);}const cap=document.createElement("figcaption");cap.textContent=label;fig.append(cap);evidence.append(fig);});
+    const actions=document.createElement("div");actions.className="actions";
+    const yes=document.createElement("button");yes.className="approve";yes.textContent="✓ อนุมัติ";yes.addEventListener("click",()=>approveSubmission(item.id));
+    const no=document.createElement("button");no.className="reject";no.textContent="× ไม่อนุมัติ";no.addEventListener("click",()=>rejectSubmission(item.id));actions.append(yes,no);
+    card.append(student,mission,evidence,actions);list.append(card);
+  }
+}
+async function approveSubmission(id){
+  const {data,error}=await supabaseClient.rpc("approve_submission",{submission_id:id});
+  if(error){console.error(error);alert("อนุมัติไม่สำเร็จ");return;}
+  if(!data?.success){alert(data?.message||"อนุมัติไม่สำเร็จ");return;}
+  alert("อนุมัติสำเร็จ! นักเรียนได้รับคะแนน 🌱");await Promise.all([loadSubmissions(),loadStats(),loadContactMessages()]);
+}
+async function rejectSubmission(id){
+  const {data,error}=await supabaseClient.rpc("reject_submission",{submission_id:id});
+  if(error){console.error(error);alert("ไม่สามารถปฏิเสธภารกิจได้");return;}
+  if(!data?.success){alert(data?.message||"ไม่สามารถปฏิเสธภารกิจได้");return;}
+  alert("ไม่อนุมัติภารกิจแล้ว");await Promise.all([loadSubmissions(),loadStats()]);
+}
+function openImageModal(url){$("modalImage").src=url;$("imageModal").classList.add("show");}
+function closeImageModal(){$("imageModal").classList.remove("show");$("modalImage").src="";}
+function openPopup(){$("adminPopup").classList.add("show");$("popupBackdrop").classList.add("show");}
+function closePopup(){$("adminPopup").classList.remove("show");$("popupBackdrop").classList.remove("show");}
+$("adminFab").addEventListener("click",openPopup);$("closePopup").addEventListener("click",closePopup);$("popupBackdrop").addEventListener("click",closePopup);
 
-    <img
-      id="modalImage"
-      src=""
-      alt="หลักฐานการทำภารกิจ"
-      onclick="event.stopPropagation()"
-    >
-  </div>
-
-  <script>
-
-    const SUPABASE_URL =
-      "https://wcputjmttyxyhvdlbckn.supabase.co";
-
-    const SUPABASE_ANON_KEY =
-      "sb_publishable_PmpusysDHCSmbnlDQ-_QkA_pHd9pHw5";
-
-    const supabaseClient =
-      window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY
-      );
-
-
-    // =========================
-    // โหลดภารกิจที่รอตรวจ
-    // =========================
-
-    async function loadSubmissions() {
-
-      const { data, error } =
-        await supabaseClient
-          .from("submissions")
-          .select(`
-            id,
-            description,
-            status,
-            created_at,
-            user_id,
-            mission_id,
-            before_image,
-            after_image,
-
-            profiles (
-              full_name,
-              class_name,
-              student_code
-            ),
-
-            missions (
-              title,
-              points
-            )
-          `)
-          .eq("status", "pending")
-          .order("created_at", {
-            ascending: false
-          });
-
-
-      if (error) {
-
-        console.error(error);
-
-        document.getElementById("loading")
-          .textContent =
-          "โหลดข้อมูลไม่สำเร็จ";
-
-        return;
+// Scan Storage directly as well as the submission records. This also finds orphaned
+// evidence whose database path was cleared by an earlier incomplete cleanup.
+async function listAllEvidenceObjects(){
+  const bucket=supabaseClient.storage.from("mission-evidence");
+  const folders=[];let offset=0;
+  while(true){
+    const {data,error}=await bucket.list("",{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+    if(error)throw error;
+    const rows=data||[];
+    folders.push(...rows.filter(x=>x.id===null||x.metadata===null).map(x=>x.name));
+    if(rows.length<100)break;offset+=100;
+  }
+  const objects=[];
+  for(const folder of folders){
+    let offset=0;
+    while(true){
+      const {data,error}=await bucket.list(folder,{limit:100,offset,sortBy:{column:"created_at",order:"asc"}});
+      if(error)throw error;
+      const rows=data||[];
+      objects.push(...rows.filter(x=>x.id!==null&&x.metadata!==null).map(x=>({
+        path:folder+"/"+x.name,
+        created_at:x.created_at||x.updated_at||null
+      })));
+      if(rows.length<100)break;offset+=100;
+    }
+  }
+  return objects;
+}
+async function findCleanupCandidates(){
+  const date=$("cleanupBeforeDate").value;$("cleanupButton").disabled=true;cleanupCandidates=[];
+  if(!date){$("cleanupPreview").textContent="กรุณาเลือกวันที่ก่อน";return;}
+  const cutoff=new Date(date+"T00:00:00");
+  $("cleanupPreview").textContent="กำลังตรวจสอบไฟล์ใน Bucket...";
+  try{
+    const [{data:reviewed,error:reviewError},{data:pending,error:pendingError},objects]=await Promise.all([
+      supabaseClient.from("submissions").select("id,created_at,status,before_image,after_image")
+        .in("status",["approved","rejected"]).lt("created_at",cutoff.toISOString()).limit(5000),
+      supabaseClient.from("submissions").select("before_image,after_image").eq("status","pending").limit(5000),
+      listAllEvidenceObjects()
+    ]);
+    if(reviewError)throw reviewError;if(pendingError)throw pendingError;
+    const pendingPaths=new Set((pending||[]).flatMap(x=>[x.before_image,x.after_image]).filter(isStoragePath));
+    const reviewedPaths=new Set((reviewed||[]).flatMap(x=>[x.before_image,x.after_image]).filter(isStoragePath));
+    // Include old bucket files not referenced by pending work; this recovers orphaned files too.
+    cleanupCandidates=objects.filter(x=>{
+      if(!x.created_at||new Date(x.created_at)>=cutoff)return false;
+      return !pendingPaths.has(x.path);
+    }).map(x=>x.path);
+    const matchedRecords=(reviewed||[]).filter(x=>
+      [x.before_image,x.after_image].some(path=>isStoragePath(path)&&cleanupCandidates.includes(path))
+    );
+    $("cleanupPreview").textContent=cleanupCandidates.length
+      ?"พบไฟล์ใน Bucket "+cleanupCandidates.length+" ภาพ (รวมไฟล์ค้างที่ไม่มี path ในประวัติ) โดยจะข้ามภาพของภารกิจที่ยังรอตรวจ"
+      :"ไม่พบไฟล์ใน Bucket ที่เข้าเงื่อนไข";
+    $("cleanupButton").disabled=cleanupCandidates.length===0;
+  }catch(error){
+    console.error("ตรวจสอบ Bucket ไม่สำเร็จ",error);
+    $("cleanupPreview").textContent="ตรวจสอบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+  }
+}
+$("previewCleanupButton").addEventListener("click",findCleanupCandidates);
+$("cleanupBeforeDate").addEventListener("change",()=>{cleanupCandidates=[];$("cleanupButton").disabled=true;$("cleanupPreview").textContent="กดตรวจสอบจำนวนภาพก่อนลบ";});
+$("cleanupButton").addEventListener("click",async()=>{
+  if(!cleanupCandidates.length)return;
+  const paths=[...cleanupCandidates];
+  if(!confirm("ยืนยันลบภาพหลักฐาน "+paths.length+" ภาพจาก Bucket? ระบบจะข้ามไฟล์ของภารกิจที่ยังรอตรวจ และเก็บประวัติ/คะแนนไว้"))return;
+  const button=$("cleanupButton");button.disabled=true;button.textContent="กำลังลบ...";
+  try{
+    const bucket=supabaseClient.storage.from("mission-evidence");
+    // Delete in small batches and verify each path is absent before clearing DB references.
+    for(let i=0;i<paths.length;i+=100){
+      const batch=paths.slice(i,i+100);
+      const {data,error}=await bucket.remove(batch);
+      if(error)throw error;
+      const removed=new Set((data||[]).map(x=>x.name));
+      const folders=[...new Set(batch.map(path=>path.split("/").slice(0,-1).join("/")))];
+      const remaining=[];
+      for(const folder of folders){
+        const {data:items,error:listError}=await bucket.list(folder,{limit:1000});
+        if(listError)throw listError;
+        for(const item of (items||[])){
+          const full=folder+"/"+item.name;
+          if(batch.includes(full))remaining.push(full);
+        }
       }
+      if(remaining.length)throw new Error("ยังพบไฟล์ใน Bucket หลังสั่งลบ "+remaining.length+" ภาพ จึงยังไม่ล้างประวัติภาพ");
+    }
+    const {data,error}=await supabaseClient.rpc("admin_clear_evidence_paths",{evidence_paths:paths});
+    if(error)throw error;
+    if(!data?.success)throw new Error("ล้าง path ในประวัติไม่สำเร็จ");
+    cleanupCandidates=[];$("cleanupPreview").textContent="ยืนยันแล้วว่าไฟล์ที่เลือกไม่อยู่ใน Bucket อีกต่อไป ประวัติภารกิจและคะแนนยังอยู่";
+  }catch(error){
+    console.error("ลบภาพหลักฐานไม่สำเร็จ",error);
+    $("cleanupPreview").textContent="ลบไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+    button.disabled=false;
+  }finally{button.textContent="ลบภาพ";}
+});
 
 
-      document.getElementById("loading")
-        .style.display = "none";
+async function loadContactMessages(){
+  const list=$("contactMessagesList");if(!list)return;
+  list.innerHTML='<p class="muted">กำลังโหลดข้อความ...</p>';
+  const {data,error}=await supabaseClient.from("contact_messages")
+    .select("id,name,email,subject,message,status,created_at")
+    .order("created_at",{ascending:false}).limit(20);
+  if(error){console.error("โหลดข้อความติดต่อไม่สำเร็จ",error);list.innerHTML='<p class="muted">โหลดข้อความไม่สำเร็จ กรุณาตรวจสอบ SQL และสิทธิ์แอดมิน</p>';return;}
+  if(!data?.length){list.innerHTML='<p class="muted">ยังไม่มีข้อความติดต่อเข้ามา</p>';return;}
+  list.innerHTML="";
+  for(const item of data){
+    const card=document.createElement("article");card.className="contact-message";
+    const title=document.createElement("strong");title.textContent=item.subject+" · "+item.name;
+    const meta=document.createElement("small");meta.textContent=item.email+" · "+new Date(item.created_at).toLocaleString("th-TH");
+    const body=document.createElement("p");body.textContent=item.message;
+    card.append(title,meta,body);list.append(card);
+  }
+}
+$("refreshContactMessages")?.addEventListener("click",loadContactMessages);
+$("adminAssistedForm")?.addEventListener("submit",submitMissionForStudent);
 
 
-      const list =
-        document.getElementById("submissionList");
+const ADMIN_EVIDENCE_BUCKET="mission-evidence";
+const ADMIN_MAX_IMAGE_BYTES=1048576;
 
+async function loadAssistedSubmissionOptions(){
+  const studentSelect=$("assistedStudent"),missionSelect=$("assistedMission");
+  const [{data:students,error:studentError},{data:missions,error:missionError}]=await Promise.all([
+    supabaseClient.from("profiles").select("id,full_name,class_name,student_code,role").order("full_name"),
+    supabaseClient.from("missions").select("id,title,description,points").order("id")
+  ]);
+  if(studentError){console.error(studentError);studentSelect.innerHTML='<option value="">โหลดรายชื่อนักเรียนไม่สำเร็จ</option>';}
+  else{
+    const eligible=(students||[]).filter(student=>student.role!=="admin");
+    studentSelect.innerHTML='<option value="">เลือกนักเรียน</option>';
+    eligible.forEach(student=>{
+      const option=document.createElement("option");option.value=student.id;
+      const details=[student.class_name,student.student_code].filter(Boolean).join(" · ");
+      option.textContent=(student.full_name||"ไม่ระบุชื่อ")+(details?" — "+details:"");
+      studentSelect.append(option);
+    });
+  }
+  if(missionError){console.error(missionError);missionSelect.innerHTML='<option value="">โหลดภารกิจไม่สำเร็จ</option>';}
+  else{
+    missionSelect.innerHTML='<option value="">เลือกภารกิจ</option>';
+    (missions||[]).forEach(mission=>{
+      const option=document.createElement("option");option.value=mission.id;
+      option.textContent=mission.title+" · "+mission.points+" คะแนน";
+      option.dataset.points=mission.points;
+      missionSelect.append(option);
+    });
+  }
+}
 
-      if (!data || data.length === 0) {
+async function compressAdminEvidence(file){
+  const bitmap=await createImageBitmap(file);
+  const maxDimension=1600,scale=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const toBlob=quality=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("แปลงรูปภาพไม่สำเร็จ")),"image/webp",quality));
+  let quality=.82,blob=await toBlob(quality);
+  while(blob.size>ADMIN_MAX_IMAGE_BYTES&&quality>.48){quality-=.08;blob=await toBlob(quality);}
+  if(blob.type!=="image/webp")throw new Error("เบราว์เซอร์นี้ไม่รองรับ WebP กรุณาใช้ Chrome, Edge หรือ Safari รุ่นใหม่");
+  if(blob.size>ADMIN_MAX_IMAGE_BYTES)throw new Error("รูปภาพยังมีขนาดเกิน 1 MB หลังบีบอัด กรุณาเลือกรูปที่เล็กลง");
+  return blob;
+}
 
-        list.innerHTML =
-          "<p>🎉 ไม่มีภารกิจที่รอตรวจ</p>";
+async function submitMissionForStudent(event){
+  event.preventDefault();
+  const form=event.currentTarget,button=$("assistedSubmitButton"),status=$("assistedAdminStatus");
+  const studentId=$("assistedStudent").value,missionId=$("assistedMission").value;
+  const beforeFile=$("assistedBefore").files?.[0],afterFile=$("assistedAfter").files?.[0];
+  if(!studentId||!missionId||!beforeFile||!afterFile){status.textContent="กรุณาเลือกนักเรียน ภารกิจ และแนบภาพก่อน–หลังให้ครบ";return;}
+  button.disabled=true;status.textContent="กำลังบีบอัดและอัปโหลดหลักฐาน...";
+  const uploaded=[];
+  try{
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError||!sessionData?.session?.user)throw new Error("ไม่พบเซสชันแอดมิน กรุณาเข้าสู่ระบบใหม่");
+    const adminId=sessionData.session.user.id,token=crypto.randomUUID();
+    for(const [side,file] of [["before",beforeFile],["after",afterFile]]){
+      const blob=await compressAdminEvidence(file);
+      const path=adminId+"/"+token+"-"+side+".webp";
+      const {error}=await supabaseClient.storage.from(ADMIN_EVIDENCE_BUCKET)
+        .upload(path,blob,{contentType:"image/webp",cacheControl:"3600",upsert:false});
+      if(error)throw error;uploaded.push(path);
+    }
+    status.textContent="กำลังบันทึกรายการ...";
+    const {error}=await supabaseClient.rpc("admin_submit_mission_for_student",{
+      target_student_id:studentId,
+      target_mission_id:Number(missionId),
+      submission_description:$("assistedDescription").value.trim(),
+      before_evidence_path:uploaded[0],
+      after_evidence_path:uploaded[1]
+    });
+    if(error)throw error;
+    form.reset();status.textContent="ส่งภารกิจแทนนักเรียนเรียบร้อยแล้ว รายการอยู่ในคิวรอตรวจสอบ";
+    await Promise.all([loadSubmissions(),loadStats()]);
+  }catch(error){
+    console.error("ส่งภารกิจแทนนักเรียนไม่สำเร็จ",error);
+    if(uploaded.length){
+      const {error:cleanupError}=await supabaseClient.storage.from(ADMIN_EVIDENCE_BUCKET).remove(uploaded);
+      if(cleanupError)console.error("ลบภาพที่อัปโหลดค้างไม่สำเร็จ",cleanupError);
+    }
+    status.textContent="ส่งไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");
+  }finally{button.disabled=false;}
+}
 
-        return;
-      }
+async function createTeamActivity(event){
+  event.preventDefault();
+  // Capture the form synchronously; event.currentTarget becomes null after an await.
+  const form=event.currentTarget;
+  const button=form.querySelector('button[type="submit"]');
+  const status=$("teamActivityAdminStatus");
+  button.disabled=true;status.textContent="กำลังสร้างกิจกรรม...";
+  const minMembers=Number($("teamActivityMin").value),maxMembers=Number($("teamActivityMax").value);
+  if(minMembers<2||maxMembers<minMembers){status.textContent="จำนวนสมาชิกไม่ถูกต้อง";button.disabled=false;return;}
+  const endValue=$("teamActivityEnd").value;
+  const payload={
+    title:$("teamActivityTitle").value.trim(),
+    description:$("teamActivityDescription").value.trim(),
+    bonus_points:Number($("teamActivityBonus").value),
+    min_members:minMembers,
+    max_members:maxMembers,
+    starts_at:new Date().toISOString(),
+    ends_at:endValue?new Date(endValue+"T23:59:59").toISOString():null,
+    status:"active",
+    created_by:(await supabaseClient.auth.getUser()).data.user.id
+  };
+  try{
+    const {error}=await supabaseClient.from("team_activities").insert(payload);
+    if(error)throw error;
+    form.reset();
+    $("teamActivityBonus").value=5;$("teamActivityMin").value=2;$("teamActivityMax").value=20;
+    status.textContent="สร้างกิจกรรมกลุ่มเรียบร้อยแล้ว";
+    await loadTeamActivitiesAdmin();
+  }catch(error){console.error(error);status.textContent="สร้างกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด");}
+  finally{button.disabled=false;}
+}
 
-
-      list.innerHTML = "";
-
-
-      data.forEach(item => {
-
-        const profile = item.profiles;
-        const mission = item.missions;
-
-
-        const card =
-          document.createElement("div");
-
-
-        card.className = "submission";
-
-
-        card.innerHTML = `
-
-          <h2>
-            🌱 ${mission?.title || "ไม่พบชื่อภารกิจ"}
-          </h2>
-
-
-          <div class="info">
-            <b>นักเรียน:</b>
-            ${profile?.full_name || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>ชั้น:</b>
-            ${profile?.class_name || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>รหัส:</b>
-            ${profile?.student_code || "-"}
-          </div>
-
-
-          <div class="info">
-            <b>คำอธิบาย:</b>
-            ${item.description || "-"}
-          </div>
-
-
-          <div class="status">
-            🕐 ${item.status}
-          </div>
-
-
-          <!-- หลักฐาน -->
-
-          <div class="evidence">
-
-            <h3>
-              📸 หลักฐานการทำภารกิจ
-            </h3>
-
-
-            <div class="evidence-grid">
-
-              <!-- ก่อนทำ -->
-
-              <div class="evidence-item">
-
-                <div class="evidence-label">
-                  ก่อนทำ
-                </div>
-
-                ${
-                  item.before_image
-                    ? `
-                      <img
-                        src="${item.before_image}"
-                        alt="ภาพก่อนทำภารกิจ"
-                        onclick="openImageModal('${item.before_image}')"
-                      >
-                    `
-                    : `
-                      <div class="no-image">
-                        ไม่มีรูป
-                      </div>
-                    `
-                }
-
-              </div>
-
-
-              <!-- หลังทำ -->
-
-              <div class="evidence-item">
-
-                <div class="evidence-label">
-                  หลังทำ
-                </div>
-
-                ${
-                  item.after_image
-                    ? `
-                      <img
-                        src="${item.after_image}"
-                        alt="ภาพหลังทำภารกิจ"
-                        onclick="openImageModal('${item.after_image}')"
-                      >
-                    `
-                    : `
-                      <div class="no-image">
-                        ไม่มีรูป
-                      </div>
-                    `
-                }
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-          <!-- ปุ่ม -->
-
-          <div class="buttons">
-
-            <button
-              class="approve"
-              onclick="approveSubmission('${item.id}')"
-            >
-              ✅ อนุมัติ +5 คะแนน
-            </button>
-
-
-            <button
-              class="reject"
-              onclick="rejectSubmission('${item.id}')"
-            >
-              ❌ ไม่อนุมัติ
-            </button>
-
-          </div>
-
-        `;
-
-
-        list.appendChild(card);
-
+async function loadTeamActivitiesAdmin(){
+  const host=$("teamActivityAdminList");if(!host)return;
+  host.innerHTML='<p class="muted">กำลังโหลดกิจกรรม...</p>';
+  const [{data:activities,error:activityError},{data:submissions,error:submissionError}]=await Promise.all([
+    supabaseClient.from("team_activities").select("id,title,description,bonus_points,status,starts_at,ends_at,created_at").order("created_at",{ascending:false}),
+    supabaseClient.from("team_submissions").select("activity_id,status")
+  ]);
+  if(activityError||submissionError){
+    console.error(activityError||submissionError);
+    host.innerHTML='<p class="muted">โหลดรายการกิจกรรมไม่สำเร็จ</p>';return;
+  }
+  host.replaceChildren();
+  if(!activities?.length){host.append(Object.assign(document.createElement("p"),{className:"muted",textContent:"ยังไม่มีกิจกรรมกลุ่ม"}));return;}
+  const counts=new Map();
+  (submissions||[]).forEach(row=>counts.set(row.activity_id,(counts.get(row.activity_id)||0)+1));
+  for(const activity of activities){
+    const count=counts.get(activity.id)||0;
+    const card=document.createElement("article");card.className="team-activity-admin-card";
+    const top=document.createElement("div");top.className="team-activity-admin-card__top";
+    const details=document.createElement("div");
+    const title=document.createElement("h4");title.textContent=activity.title;
+    const desc=document.createElement("p");desc.textContent=activity.description||"ไม่มีรายละเอียด";
+    const meta=document.createElement("p");meta.className="team-activity-admin-card__meta";
+    meta.textContent="โบนัส "+activity.bonus_points+" คะแนน/คน · ส่งผลงานแล้ว "+count+" ทีม";
+    details.append(title,desc,meta);
+    const status=document.createElement("span");status.className="team-activity-status "+(activity.status==="active"?"is-active":"is-closed");
+    status.textContent=activity.status==="active"?"เปิดรับผลงาน":activity.status==="closed"?"ปิดกิจกรรม":"ฉบับร่าง";
+    top.append(details,status);card.append(top);
+    const actions=document.createElement("div");actions.className="team-activity-admin-card__actions";
+    if(activity.status==="active"){
+      const close=document.createElement("button");close.type="button";close.className="team-activity-close";
+      close.textContent="ปิดกิจกรรม";
+      close.addEventListener("click",async()=>{
+        if(!confirm("ปิดกิจกรรม “"+activity.title+"” ใช่ไหม? ทีมจะไม่สามารถส่งผลงานใหม่ได้ แต่ประวัติเดิมจะยังอยู่"))return;
+        close.disabled=true;
+        try{
+          const {error}=await supabaseClient.from("team_activities").update({status:"closed"}).eq("id",activity.id);
+          if(error)throw error;
+          $("teamActivityAdminStatus").textContent="ปิดกิจกรรมเรียบร้อยแล้ว";
+          await loadTeamActivitiesAdmin();
+        }catch(error){alert("ปิดกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));close.disabled=false;}
       });
-
+      actions.append(close);
     }
+    const remove=document.createElement("button");remove.type="button";remove.className="team-activity-delete";
+    remove.textContent=count?"ลบไม่ได้ · มีประวัติส่งผลงาน":"ลบกิจกรรม";
+    remove.disabled=count>0;
+    if(count>0)remove.title="เก็บกิจกรรมนี้ไว้เพื่อรักษาประวัติการส่งผลงาน";
+    remove.addEventListener("click",async()=>{
+      if(count>0)return;
+      if(!confirm("ลบกิจกรรม “"+activity.title+"” อย่างถาวรใช่ไหม? การลบนี้ทำได้เฉพาะกิจกรรมที่ยังไม่มีประวัติส่งผลงาน"))return;
+      remove.disabled=true;
+      try{
+        const {count:latestCount,error:countError}=await supabaseClient.from("team_submissions").select("id",{count:"exact",head:true}).eq("activity_id",activity.id);
+        if(countError)throw countError;
+        if(latestCount>0)throw new Error("กิจกรรมนี้มีประวัติส่งผลงานแล้ว จึงลบไม่ได้");
+        const {error}=await supabaseClient.from("team_activities").delete().eq("id",activity.id);
+        if(error)throw error;
+        $("teamActivityAdminStatus").textContent="ลบกิจกรรมเรียบร้อยแล้ว";
+        await loadTeamActivitiesAdmin();
+      }catch(error){alert("ลบกิจกรรมไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));remove.disabled=false;}
+    });
+    actions.append(remove);card.append(actions);host.append(card);
+  }
+}
 
+async function loadTeamSubmissionReviews(){
+  const host=$("teamSubmissionReviewList");if(!host)return;
+  host.innerHTML='<p class="muted">กำลังโหลดผลงานทีม...</p>';
+  const {data,error}=await supabaseClient.from("team_submissions").select(`
+    id,description,status,created_at,submitted_by,evidence_image,evidence_images,
+    teams(name),
+    team_activities(title,bonus_points),
+    team_submission_members(user_id,decision,profiles(full_name,class_name))
+  `).eq("status","pending").order("created_at",{ascending:true});
+  if(error){console.error("โหลดผลงานทีมไม่สำเร็จ",error);host.innerHTML='<p class="muted">โหลดผลงานทีมไม่สำเร็จ กรุณาตรวจสอบว่าได้ติดตั้ง Team Missions SQL แล้ว</p>';return;}
+  host.innerHTML="";
+  if(!data?.length){host.innerHTML='<p class="muted">ยังไม่มีผลงานทีมที่รอตรวจสอบ</p>';return;}
+  for(const item of data){
+    const card=document.createElement("article");card.className="team-review-card";
+    const teamName=item.teams?.name||"ทีม";
+    const activity=item.team_activities||{};
+    const heading=document.createElement("h4");heading.textContent=teamName+" · "+(activity.title||"กิจกรรมกลุ่ม");
+    const meta=document.createElement("p");meta.textContent="ส่งเมื่อ "+new Date(item.created_at).toLocaleString("th-TH")+" · โบนัส "+(activity.bonus_points||0)+" คะแนน/คน";
+    const desc=document.createElement("p");desc.textContent=item.description||"ไม่มีคำอธิบาย";
+    card.append(heading,meta,desc);
+    const imagePaths=(item.evidence_images&&item.evidence_images.length?item.evidence_images:[item.evidence_image]).filter(Boolean).slice(0,3);
+    if(imagePaths.length){const gallery=document.createElement("div");gallery.className="team-review-gallery";for(const path of imagePaths){const imageUrl=await getEvidenceImageUrl(path);if(!imageUrl)continue;const image=document.createElement("img");image.src=imageUrl;image.alt="หลักฐานกิจกรรมทีม";image.loading="lazy";image.addEventListener("click",()=>openImageModal(imageUrl));gallery.append(image);}if(gallery.childElementCount)card.append(gallery);}
+    const members=item.team_submission_members||[];
+    const controls=[];
+    const memberHeading=document.createElement("p");memberHeading.textContent="ตรวจสอบรายชื่อผู้เข้าร่วม (เลือกผลการตรวจให้ครบทุกคน)";
+    card.append(memberHeading);
+    members.forEach(member=>{
+      const row=document.createElement("label");row.className="team-review-member";
+      const profile=member.profiles||{};
+      const name=document.createElement("span");
+      name.textContent=(profile.full_name||"นักเรียน")+(profile.class_name?" · "+profile.class_name:"");
+      const select=document.createElement("select");
+      select.dataset.userId=member.user_id;
+      select.add(new Option("อนุมัติรับโบนัส","approved"));
+      select.add(new Option("ไม่อนุมัติ","rejected"));
+      row.append(name,select);card.append(row);controls.push(select);
+    });
+    const note=document.createElement("textarea");note.placeholder="หมายเหตุถึงทีม (ไม่บังคับ)";note.rows=2;note.style.cssText="width:100%;margin-top:10px;padding:9px;border:1px solid #dce8de;border-radius:8px;font:inherit";
+    const actions=document.createElement("div");actions.className="team-review-actions";
+    const review=document.createElement("button");review.textContent="บันทึกผลตรวจและแจกโบนัส";
+    review.addEventListener("click",async()=>{
+      if(!controls.length){alert("ไม่พบรายชื่อผู้เข้าร่วม");return;}
+      review.disabled=true;review.textContent="กำลังบันทึก...";
+      try{
+        const decisions=controls.map(select=>({user_id:select.dataset.userId,decision:select.value}));
+        const {data,error}=await supabaseClient.rpc("review_team_submission",{
+          target_submission_id:item.id,member_decisions:decisions,admin_note:note.value.trim()
+        });
+        if(error)throw error;
+        if(!data?.success)throw new Error("ระบบไม่สามารถบันทึกผลตรวจได้");
+        alert("บันทึกผลตรวจแล้ว · อนุมัติ "+data.approved_members+" คน · ไม่อนุมัติ "+data.rejected_members+" คน");
+        await loadTeamSubmissionReviews();
+      }catch(error){console.error(error);alert("ตรวจผลงานไม่สำเร็จ: "+(error.message||"เกิดข้อผิดพลาด"));review.disabled=false;review.textContent="บันทึกผลตรวจและแจกโบนัส";}
+    });
+    actions.append(review);card.append(note,actions);host.append(card);
+  }
+}
+$("createTeamActivityForm")?.addEventListener("submit",createTeamActivity);
 
-    // =========================
-    // เปิดรูปใหญ่
-    // =========================
-
-    function openImageModal(imageUrl) {
-
-      const modal =
-        document.getElementById("imageModal");
-
-      const modalImage =
-        document.getElementById("modalImage");
-
-
-      modalImage.src = imageUrl;
-
-      modal.classList.add("show");
-    }
-
-
-    // =========================
-    // ปิดรูปใหญ่
-    // =========================
-
-    function closeImageModal() {
-
-      const modal =
-        document.getElementById("imageModal");
-
-      const modalImage =
-        document.getElementById("modalImage");
-
-
-      modal.classList.remove("show");
-
-      modalImage.src = "";
-    }
-
-
-    // =========================
-    // อนุมัติ
-    // =========================
-
-    async function approveSubmission(id) {
-
-      const { data, error } =
-        await supabaseClient
-          .rpc("approve_submission", {
-            submission_id: id
-          });
-
-
-      if (error) {
-
-        console.error(error);
-
-        alert("อนุมัติไม่สำเร็จ");
-
-        return;
-      }
-
-
-      if (!data.success) {
-
-        alert(data.message);
-
-        return;
-      }
-
-
-      alert(
-        "อนุมัติสำเร็จ! นักเรียนได้รับ 5 คะแนน 🌱"
-      );
-
-
-      loadSubmissions();
-    }
-
-
-    // =========================
-    // ไม่อนุมัติ
-    // =========================
-
-    async function rejectSubmission(id) {
-
-      const { error } =
-        await supabaseClient
-          .from("submissions")
-          .update({
-            status: "rejected",
-            reviewed_at:
-              new Date().toISOString()
-          })
-          .eq("id", id);
-
-
-      if (error) {
-
-        console.error(error);
-
-        alert("ไม่สามารถปฏิเสธภารกิจได้");
-
-        return;
-      }
-
-
-      alert("ไม่อนุมัติภารกิจแล้ว");
-
-
-      loadSubmissions();
-    }
-
-
-    // =========================
-    // เริ่มโหลดข้อมูล
-    // =========================
-
-    loadSubmissions();
-
-  </script>
-
+const gate=$("adminGate"),gateMessage=$("gateMessage"),loginForm=$("adminLoginForm"),logoutBtn=$("adminLogoutBtn");
+function showGate(message,showLogin=false,showLogout=false){document.body.classList.remove("admin-authorized");gate.hidden=false;gateMessage.textContent=message;loginForm.hidden=!showLogin;logoutBtn.hidden=!showLogout;}
+async function verifyAdminAndLoad(){
+  showGate("กำลังตรวจสอบบัญชี...");
+  const {data:sessionData,error}=await supabaseClient.auth.getSession();
+  if(error){showGate("ตรวจสอบเซสชันไม่สำเร็จ กรุณาโหลดหน้าใหม่");return;}
+  const user=sessionData?.session?.user;
+  if(!user||user.is_anonymous){showGate("กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);return;}
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(profileError){console.error(profileError);showGate("อ่านสิทธิ์บัญชีไม่ได้ กรุณาตรวจสอบ RLS ของ profiles");return;}
+  if(profile?.role!=="admin"){showGate("บัญชีนี้ยังไม่มีสิทธิ์แอดมิน",false,true);return;}
+  gate.hidden=true;document.body.classList.add("admin-authorized");await Promise.all([loadSubmissions(),loadStats(),loadTeamSubmissionReviews(),loadTeamActivitiesAdmin(),loadAssistedSubmissionOptions()]);
+}
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){showGate("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล",true);return;}await verifyAdminAndLoad();});
+async function logout(){await supabaseClient.auth.signOut();showGate("ออกจากระบบแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน",true);}
+logoutBtn.addEventListener("click",logout);$("topLogout").addEventListener("click",logout);
+verifyAdminAndLoad();
+</script>
 </body>
 </html>
