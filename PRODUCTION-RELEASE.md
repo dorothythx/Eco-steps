@@ -11,7 +11,7 @@ In Netlify → Site configuration → Environment variables, create these two va
 
 Set the **Deploy Preview** context to the existing Staging Supabase project so previews keep using test data. Set the **Production** context to the existing Production Supabase project named `eco-steps`. Netlify resolves the correct values for each deploy context through `/.netlify/functions/app-config` (no `.js` suffix). Verify the settings on the `eco-steps-th` Netlify site that serves the production domain.
 
-If Production variables are missing, the frontend intentionally refuses to fall back to Staging. This prevents real visitors from accidentally writing into the test database.
+If the Netlify config function fails or reports `configured: false`, all Supabase clients now stop instead of falling back to Staging. This fail-closed behavior prevents a Production outage or missing setting from silently routing visitors to the test database. Deploy Previews must receive their Staging values from their own Netlify context.
 
 ## 2. Production Supabase project
 
@@ -27,9 +27,9 @@ These scripts are incremental migrations, not a complete database bootstrap. Fir
 6. `supabase/team-directory-visibility-setup.sql` — lets signed-in students view active members of any active team; returns only directory fields and excludes pending/rejected requests.
 7. `supabase/admin-assisted-submissions-setup.sql` — admin-assisted individual submissions and prevention of self-approval.
 
-The team migrations expect the existing `profiles` table and `public.is_admin()`. The admin-assisted migration expects the existing `missions` and `submissions` tables. The Storage migration must run before team/admin-assisted workflows because they reuse the private `mission-evidence` bucket.
+Preflight requirements before any Production migration: verify `profiles.id` is UUID and has `points`, `role`, `full_name`, and `class_name`; verify `missions.id` is BIGINT (the admin-assisted RPC signature uses `bigint`); verify `submissions.id` is UUID and includes `user_id`, `mission_id`, `before_image`, `after_image`, `description`, `status`, and `created_at`; verify `public.is_admin()` exists and returns boolean; and verify the existing Auth/profile trigger and admin-role process. Confirm the current definitions of any existing team tables/functions before applying the team foundation migration. The Storage migration depends on `public.is_admin()` and must run before team/admin-assisted workflows because they reuse the private `mission-evidence` bucket.
 
-Run each script only in the verified `eco-steps` Production project's SQL Editor, after the exact sequence has passed on Staging. Do not run these against a project missing the core schema/functions. The `admin-dashboard-setup.sql` migration backfills `reviewed_at` for existing approved/rejected submissions using `created_at`; this changes metadata on existing test records but does not delete the records or alter their points. Create/verify the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
+Migration execution protocol: take a Supabase backup first; run one file at a time in the listed order; save the SQL Editor success/error result; inspect the affected schema/policies after each file; stop immediately on any unexpected result and do not continue to later files. Do not run these against a project missing the core schema/functions. The `admin-dashboard-setup.sql` migration backfills `reviewed_at` for existing approved/rejected submissions using `created_at`; this changes metadata on existing test records but does not delete the records or alter their points. The team migration creates new team tables and does not modify individual mission/submission rows, but it adds policies/functions and grants for authenticated users. The admin-assisted migration adds two columns and a check constraint to `submissions`, and adds a trigger; it does not delete existing submissions or change points. Create/verify the intended admin account/role in Production using the existing secure admin setup procedure; do not copy Staging user records.
 
 ## 3. Supabase Auth URLs
 
@@ -43,7 +43,7 @@ Keep Deploy Preview redirect URLs in the Staging project's allow-list.
 
 - Sign up, sign in, sign out, and password recovery/redirects.
 - Submit an individual mission with both evidence images; confirm Storage paths, admin review, points, and signed-image display.
-- Test admin-assisted submission: verify the selected student's existing mission points are awarded only after a different admin approves.
+- Test admin-assisted submission: verify the selected student's existing mission points are awarded only after a different admin approves. The database trigger must block the submitting admin from approving that submission even if its status was changed to rejected first.
 - Test team creation, one-leader-team restriction, join requests, cross-team active-member directory, evidence previews, and account switching.
 - Test team submission participant snapshots and per-participant approval/rejection; verify points are awarded once to approved participants only.
 - Close a team activity and verify new submissions are rejected by the database while existing submission history and awarded points remain unchanged.
