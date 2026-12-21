@@ -2,54 +2,57 @@
 // SUPABASE CONNECTION
 // ===============================
 
-const SUPABASE_URL = "https://wcputjmttyxyhvdlbckn.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_PmpusysDHCSmbnlDQ-_QkA_pHd9pHw5";
+const APP_CONFIG = window.ECO_STEPS_CONFIG;
+const SUPABASE_URL = APP_CONFIG?.configured === true ? (APP_CONFIG.supabaseUrl || "") : "";
+const SUPABASE_ANON_KEY = APP_CONFIG?.configured === true ? (APP_CONFIG.supabaseAnonKey || "") : "";
 
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const notice = document.createElement("div");
+    notice.textContent = "ไม่สามารถโหลดการตั้งค่าฐานข้อมูลได้ กรุณาตรวจสอบ Netlify Function และ Environment Variables ก่อนใช้งาน";
+    notice.style.cssText = "position:fixed;inset:12px 12px auto;z-index:99999;padding:16px 18px;background:#fff4e5;color:#754500;border:1px solid #e7c98d;border-radius:12px;font:600 14px/1.5 sans-serif;box-shadow:0 8px 24px #0002";
+    document.body.appendChild(notice);
+  });
+  throw new Error("ECO-STEPS: Production Supabase environment variables are missing.");
+}
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
 
 
-// สร้าง Profile ให้ Anonymous User
+// สร้าง Profile ให้ผู้ใช้ที่ยืนยันตัวตนแล้ว (ไม่สร้าง Anonymous Account)
 async function ensureProfile() {
-  const { data: sessionData, error: sessionError } =
-    await supabaseClient.auth.getSession();
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  const user = sessionData?.session?.user;
 
-  if (sessionError || !sessionData.session) {
-    console.error("ไม่พบ Anonymous Session:", sessionError);
-    return;
-  }
+  if (sessionError || !user || user.is_anonymous) return null;
 
-  const user = sessionData.session.user;
-
-  const { data: profile, error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
+  const { data: profile, error: profileError } = await supabaseClient
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (profileError) {
     console.error("ตรวจสอบ Profile ไม่สำเร็จ:", profileError);
-    return;
+    return null;
   }
 
   if (!profile) {
-    const { error: insertError } =
-      await supabaseClient
-        .from("profiles")
-        .insert({
-          id: user.id
-        });
-
+    const metadata = user.user_metadata || {};
+    const { error: insertError } = await supabaseClient.from("profiles").insert({
+      id: user.id,
+      full_name: metadata.full_name || "",
+      class_name: metadata.class_name || "",
+      student_code: metadata.student_code || ""
+    });
     if (insertError) {
       console.error("สร้าง Profile ไม่สำเร็จ:", insertError);
-      return;
+      return null;
     }
-
-    console.log("สร้าง Profile สำเร็จ:", user.id);
   }
+  return user.id;
 }
 
 
@@ -331,7 +334,7 @@ async function ensureProfile() {
 
   const pages = $$(".page");
   const navBtns = $$("[data-nav]");
-  const submitCtx = { missionId: null, beforeData: null, afterData: null, isSubmitting: false };
+  const submitCtx = { missionId: null, beforeFile: null, afterFile: null, beforePreviewUrl: null, afterPreviewUrl: null, isSubmitting: false };
 
   /* ---------------- Routing ---------------- */
   function navigate(pageName, opts) {
@@ -565,8 +568,12 @@ async function loadMissionsFromSupabase() {
   function renderSubmit(missionId) {
     const mission = MISSIONS.find(m => m.id === missionId) || MISSIONS[0];
     submitCtx.missionId = mission.id;
-    submitCtx.beforeData = null;
-    submitCtx.afterData = null;
+    submitCtx.beforeFile = null;
+    submitCtx.afterFile = null;
+    if (submitCtx.beforePreviewUrl) URL.revokeObjectURL(submitCtx.beforePreviewUrl);
+    if (submitCtx.afterPreviewUrl) URL.revokeObjectURL(submitCtx.afterPreviewUrl);
+    submitCtx.beforePreviewUrl = null;
+    submitCtx.afterPreviewUrl = null;
     submitCtx.isSubmitting = false;
     submitButton.disabled = false;
     submitButton.textContent = "ส่งภารกิจ 🎉";
@@ -583,20 +590,76 @@ async function loadMissionsFromSupabase() {
     $("#afterPreview").innerHTML = `<span class="preview__placeholder">ยังไม่มีรูป</span>`;
   }
 
-  function handleImagePreview(inputEl, previewEl, key) {
+  const MAX_SOURCE_IMAGE_SIZE = 15 * 1024 * 1024;
+  const MAX_COMPRESSED_IMAGE_SIZE = 1024 * 1024;
+  const EVIDENCE_BUCKET = "mission-evidence";
+
+  function handleImagePreview(inputEl, previewEl, fileKey, previewKey) {
     inputEl.addEventListener("change", () => {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        submitCtx[key] = e.target.result;
-        previewEl.innerHTML = `<img src="${e.target.result}" alt="ตัวอย่างรูปภาพ">`;
-      };
-      reader.readAsDataURL(file);
+      if (!file.type.startsWith("image/")) {
+        alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+        inputEl.value = "";
+        return;
+      }
+      if (file.size > MAX_SOURCE_IMAGE_SIZE) {
+        alert("รูปภาพมีขนาดใหญ่เกิน 15 MB กรุณาเลือกรูปที่มีขนาดเล็กลง");
+        inputEl.value = "";
+        return;
+      }
+      submitCtx[fileKey] = file;
+      if (submitCtx[previewKey]) URL.revokeObjectURL(submitCtx[previewKey]);
+      submitCtx[previewKey] = URL.createObjectURL(file);
+      previewEl.innerHTML = "";
+      const image = document.createElement("img");
+      image.src = submitCtx[previewKey];
+      image.alt = "ตัวอย่างรูปภาพ";
+      previewEl.appendChild(image);
     });
   }
-  handleImagePreview($("#beforeImg"), $("#beforePreview"), "beforeData");
-  handleImagePreview($("#afterImg"), $("#afterPreview"), "afterData");
+  handleImagePreview($("#beforeImg"), $("#beforePreview"), "beforeFile", "beforePreviewUrl");
+  handleImagePreview($("#afterImg"), $("#afterPreview"), "afterFile", "afterPreviewUrl");
+
+  async function compressEvidenceImage(file) {
+    const bitmap = await createImageBitmap(file);
+    const maxDimension = 1600;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+
+    const toBlob = quality => new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("แปลงรูปภาพไม่สำเร็จ")), "image/webp", quality);
+    });
+
+    let quality = 0.82;
+    let blob = await toBlob(quality);
+    while (blob.size > MAX_COMPRESSED_IMAGE_SIZE && quality > 0.48) {
+      quality -= 0.08;
+      blob = await toBlob(quality);
+    }
+    if (blob.type !== "image/webp") {
+      throw new Error("เบราว์เซอร์นี้ไม่รองรับการบีบอัดภาพ WebP กรุณาใช้ Chrome, Edge หรือ Safari รุ่นใหม่");
+    }
+    if (blob.size > MAX_COMPRESSED_IMAGE_SIZE) {
+      throw new Error("รูปภาพยังมีขนาดเกิน 1 MB หลังบีบอัด กรุณาเลือกรูปที่เล็กลง");
+    }
+    return blob;
+  }
+
+  async function uploadEvidenceImage(file, userId, submissionToken, side) {
+    const compressed = await compressEvidenceImage(file);
+    const path = `${userId}/${submissionToken}-${side}.webp`;
+    const { error } = await supabaseClient.storage
+      .from(EVIDENCE_BUCKET)
+      .upload(path, compressed, { contentType: "image/webp", cacheControl: "3600", upsert: false });
+    if (error) throw error;
+    return path;
+  }
 
   const submitForm = $("#submitForm");
   const submitButton = $("#submitMissionBtn");
@@ -615,6 +678,10 @@ async function loadMissionsFromSupabase() {
 
     if (!submitCtx.missionId) {
       alert("กรุณาเลือกภารกิจก่อนส่ง");
+      return;
+    }
+    if (!submitCtx.beforeFile || !submitCtx.afterFile) {
+      alert("กรุณาแนบภาพก่อนทำและหลังทำภารกิจให้ครบทั้ง 2 ภาพ");
       return;
     }
 
@@ -646,20 +713,38 @@ if (!selectedMission || !selectedMission.dbId) {
   throw new Error("ไม่พบรหัสภารกิจในฐานข้อมูล");
 }
 
-      const { data, error } = await supabaseClient
-        .from("submissions")
-        .insert({
-          user_id: userId,
-          mission_id: selectedMission.dbId,
-          before_image: submitCtx.beforeData || "",
-          after_image: submitCtx.afterData || "",
-          description,
-          status: "pending"
-        })
-        .select()
-        .single();
+      const submissionToken = crypto.randomUUID();
+      const uploadedPaths = [];
+      let data;
 
-      if (error) throw error;
+      try {
+        const beforePath = await uploadEvidenceImage(submitCtx.beforeFile, userId, submissionToken, "before");
+        uploadedPaths.push(beforePath);
+        const afterPath = await uploadEvidenceImage(submitCtx.afterFile, userId, submissionToken, "after");
+        uploadedPaths.push(afterPath);
+
+        const { data: insertedSubmission, error: insertError } = await supabaseClient
+          .from("submissions")
+          .insert({
+            user_id: userId,
+            mission_id: selectedMission.dbId,
+            before_image: beforePath,
+            after_image: afterPath,
+            description,
+            status: "pending"
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+        data = insertedSubmission;
+      } catch (uploadOrInsertError) {
+        if (uploadedPaths.length) {
+          const { error: cleanupError } = await supabaseClient.storage.from(EVIDENCE_BUCKET).remove(uploadedPaths);
+          if (cleanupError) console.error("ลบไฟล์ที่อัปโหลดไม่สำเร็จ:", cleanupError);
+        }
+        throw uploadOrInsertError;
+      }
 
       console.log("ส่งภารกิจเข้า Supabase สำเร็จ:", data);
 
@@ -670,7 +755,7 @@ if (!selectedMission || !selectedMission.dbId) {
       openModal("missionSuccessPopup");
     } catch (error) {
       console.error("ส่งภารกิจไม่สำเร็จ:", error);
-      alert("ส่งภารกิจไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+      alert("ส่งภารกิจไม่สำเร็จ: " + (error?.message || "กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"));
       submitCtx.isSubmitting = false;
       submitButton.disabled = false;
       submitButton.textContent = "ส่งภารกิจ 🎉";
@@ -680,8 +765,12 @@ if (!selectedMission || !selectedMission.dbId) {
   $("#missionSuccessConfirm").addEventListener("click", () => {
     submitCtx.isSubmitting = false;
     submitCtx.missionId = null;
-    submitCtx.beforeData = null;
-    submitCtx.afterData = null;
+    submitCtx.beforeFile = null;
+    submitCtx.afterFile = null;
+    if (submitCtx.beforePreviewUrl) URL.revokeObjectURL(submitCtx.beforePreviewUrl);
+    if (submitCtx.afterPreviewUrl) URL.revokeObjectURL(submitCtx.afterPreviewUrl);
+    submitCtx.beforePreviewUrl = null;
+    submitCtx.afterPreviewUrl = null;
     submitForm.reset();
     submitButton.disabled = false;
     submitButton.textContent = "ส่งภารกิจ 🎉";
@@ -763,6 +852,9 @@ if (!selectedMission || !selectedMission.dbId) {
 
   /* ---------------- Profile ---------------- */
   function renderProfile() {
+    const adminLink = $("#adminDashboardLink");
+    if (adminLink) adminLink.hidden = currentProfile?.role !== "admin";
+
     // --- ข้อมูลจริงจาก Supabase (profiles table) ---
     if (currentProfile) {
       if (currentProfile.full_name) {
@@ -994,69 +1086,188 @@ async function renderImpact() {
   }
 
 
-async function handleLogin() {
+let authMode = "signup";
+let passwordRecoveryMode = false;
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignup = mode === "signup";
+  const isReset = mode === "reset";
+  const emailField = document.getElementById("loginEmailField");
+  if (emailField) emailField.style.display = isReset ? "none" : "";
+  document.getElementById("loginEmail").required = !isReset;
+  document.querySelectorAll(".signup-only").forEach(el => {
+    el.style.display = isSignup ? "" : "none";
+    el.querySelectorAll("input").forEach(input => {
+      input.required = isSignup;
+    });
+  });
+  document.getElementById("loginTitle").textContent = isReset
+    ? "ตั้งรหัสผ่านใหม่"
+    : isSignup ? "สร้างบัญชี Eco Steps" : "เข้าสู่ระบบ Eco Steps";
+  document.getElementById("loginDescription").textContent = isReset
+    ? "กำหนดรหัสผ่านใหม่สำหรับบัญชี Eco Steps ของคุณ"
+    : isSignup ? "สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก" : "ยินดีต้อนรับกลับมา เข้าสู่บัญชีของคุณ";
+  document.getElementById("authSubmitBtn").textContent = isReset
+    ? "บันทึกรหัสผ่านใหม่"
+    : isSignup ? "สมัครสมาชิก 🌱" : "เข้าสู่ระบบ";
+  document.getElementById("authModeToggle").style.display = isReset ? "none" : "";
+  document.getElementById("authModeToggle").textContent = isSignup
+    ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ" : "ยังไม่มีบัญชี? สมัครสมาชิก";
+  document.getElementById("forgotPasswordBtn").style.display = (!isSignup && !isReset) ? "" : "none";
+  document.getElementById("loginPassword").autocomplete = isSignup ? "new-password" : "current-password";
+}
+
+async function handleAuthSubmit() {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  const submitButton = document.getElementById("authSubmitBtn");
+  const isReset = authMode === "reset";
+
+  if (isReset) {
+    if (password.length < 6) {
+      alert("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร");
+      return;
+    }
+    submitButton.disabled = true;
+    submitButton.textContent = "กำลังบันทึกรหัสผ่าน…";
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      passwordRecoveryMode = false;
+      authMode = "login";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginScreen").style.display = "none";
+      state.demoStarted = true;
+      saveState();
+      const profile = await loadProfileFromSupabase();
+      if (!profile) throw new Error("เปลี่ยนรหัสผ่านแล้ว แต่โหลดข้อมูลโปรไฟล์ไม่สำเร็จ กรุณาลองเข้าสู่ระบบอีกครั้ง");
+      navigate("home");
+      alert("เปลี่ยนรหัสผ่านเรียบร้อยแล้ว 🌱");
+    } catch (error) {
+      console.error("Password recovery error:", error);
+      alert(error.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      submitButton.disabled = false;
+      setAuthMode(authMode);
+    }
+    return;
+  }
   const fullName = document.getElementById("loginFullName").value.trim();
   const className = document.getElementById("loginClass").value.trim();
   const studentCode = document.getElementById("loginStudentCode").value.trim();
 
-  if (!fullName || !className || !studentCode) {
-    alert("กรุณากรอกข้อมูลให้ครบ");
+  if (!email || !password) {
+    alert("กรุณากรอกอีเมลและรหัสผ่าน");
+    return;
+  }
+  if (password.length < 6) {
+    alert("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    return;
+  }
+  if (authMode === "signup" && (!fullName || !className || !studentCode)) {
+    alert("กรุณากรอกข้อมูลนักเรียนให้ครบ");
     return;
   }
 
-  const { data: authData, error: authError } =
-    await supabaseClient.auth.signInAnonymously();
+  submitButton.disabled = true;
+  submitButton.textContent = authMode === "signup" ? "กำลังสมัครสมาชิก…" : "กำลังเข้าสู่ระบบ…";
 
-  if (authError) {
-    console.error("Anonymous Auth Error:", authError);
-    alert("ไม่สามารถเข้าสู่ระบบได้");
-    return;
-  }
-
-  const userId = authData.user.id;
-
-  const { error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .upsert({
-        id: userId,
-        full_name: fullName,
-        class_name: className,
-        student_code: studentCode
+  try {
+    let authData;
+    if (authMode === "signup") {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName, class_name: className, student_code: studentCode }
+        }
       });
+      if (error) throw error;
+      authData = data;
 
-  if (profileError) {
-    console.error("Profile Error:", profileError);
-    alert("บันทึกข้อมูลไม่สำเร็จ");
+      if (!authData.user) throw new Error("สร้างบัญชีไม่สำเร็จ กรุณาลองอีกครั้ง");
+      if (!authData.session) {
+        alert("สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชีก่อนเข้าสู่ระบบ");
+        setAuthMode("login");
+        return;
+      }
+
+      // The handle_new_user database trigger creates the profile from auth metadata.
+      // Avoid a client-side upsert, which would require broad UPDATE privileges.
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      authData = data;
+      const ensuredProfileId = await ensureProfile();
+      if (!ensuredProfileId) throw new Error("ไม่สามารถเตรียมข้อมูลโปรไฟล์ได้ กรุณาลองใหม่หรือติดต่อผู้ดูแลระบบ");
+    }
+
+    localStorage.removeItem("ecosteps_logged_in");
+    localStorage.removeItem("ecosteps_user_id");
+    const loginScreen = document.getElementById("loginScreen");
+    if (loginScreen) loginScreen.style.display = "none";
+
+    state.demoStarted = true;
+    saveState();
+    const loadedProfile = await loadProfileFromSupabase();
+    if (!loadedProfile) throw new Error("เข้าสู่ระบบแล้ว แต่โหลดข้อมูลโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่");
+    navigate("home");
+  } catch (error) {
+    console.error("Auth error:", error);
+    alert(error.message || "ดำเนินการไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองใหม่");
+  } finally {
+    submitButton.disabled = false;
+    setAuthMode(authMode);
+  }
+}
+
+document.getElementById("authModeToggle")?.addEventListener("click", () => {
+  setAuthMode(authMode === "signup" ? "login" : "signup");
+});
+
+document.getElementById("forgotPasswordBtn")?.addEventListener("click", async () => {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  if (!email) {
+    alert("กรุณากรอกอีเมลก่อนกดลืมรหัสผ่าน");
     return;
   }
-
-  localStorage.setItem("ecosteps_logged_in", "true");
-  localStorage.setItem("ecosteps_user_id", userId);
-
-  const loginScreen = document.getElementById("loginScreen");
-  if (loginScreen) {
-    loginScreen.style.display = "none";
-  } else {
-    console.error("ไม่พบ element id='loginScreen' ใน HTML — ตรวจสอบว่า id ตรงกันหรือไม่");
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+  if (error) {
+    alert(error.message || "ส่งคำขอรีเซ็ตรหัสผ่านไม่สำเร็จ");
+    return;
   }
-
-  // สำคัญ: บอกระบบ navigate() ว่า "เข้าระบบแล้ว" ไม่งั้นปุ่มเมนูอื่น ๆ
-  // จะเด้ง popup Try Demo เก่าขึ้นมาแทนที่จะพาไปหน้าที่ต้องการ
-  state.demoStarted = true;
-  saveState();
-
-  await loadProfileFromSupabase(); // โหลด profile จริง (รวม points) ก่อนพาเข้าแอป
-
-  console.log("เข้าสู่ระบบสำเร็จ:", userId);
-
-  // เข้าหน้าหลักทันทีหลังล็อกอินสำเร็จ
-  navigate("home");
-}
+  alert("ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว กรุณาตรวจสอบกล่องจดหมาย");
+});
 
 document.getElementById("loginForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  handleLogin();
+  handleAuthSubmit();
+});
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
+    const loginScreen = document.getElementById("loginScreen");
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("reset");
+  }
+});
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    alert("ออกจากระบบไม่สำเร็จ: " + error.message);
+    return;
+  }
+  currentProfile = null;
+  approvedMissionCount = null;
+  localStorage.removeItem("ecosteps_logged_in");
+  localStorage.removeItem("ecosteps_user_id");
+  document.getElementById("loginScreen").style.display = "";
+  setAuthMode("login");
 });
 
 /* ---------------- Init ---------------- */
@@ -1079,9 +1290,18 @@ async function init() {
   // (flag อาจค้างจากการทดสอบครั้งก่อน ทั้งที่ session จริงหมดอายุ/ไม่มีแล้ว
   // ถ้าเชื่อ flag เพียวๆ จะข้ามหน้า login ทั้งที่ไม่มี user จริงผูกอยู่ ทำให้ส่งภารกิจไม่ได้)
   const { data: sessionCheck } = await supabaseClient.auth.getSession();
-  const hasValidSession = !!(sessionCheck && sessionCheck.session);
+  const activeUser = sessionCheck?.session?.user;
+  // ปฏิเสธ session แบบ Anonymous เดิม เพื่อให้ทุกคนใช้บัญชีอีเมลใหม่
+  const hasValidSession = !!(activeUser && !activeUser.is_anonymous && activeUser.email);
 
   const loginScreen = document.getElementById("loginScreen");
+
+  if (passwordRecoveryMode) {
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("reset");
+    renderAndGo("home");
+    return;
+  }
 
   if (hasValidSession) {
     if (loginScreen) loginScreen.style.display = "none";
@@ -1089,13 +1309,17 @@ async function init() {
     saveState();
 
     await ensureProfile();
-    await loadProfileFromSupabase(); // โหลดคะแนนและข้อมูลผู้ใช้ให้เสร็จก่อนแสดงหน้าเว็บ
+    await loadProfileFromSupabase();
     renderAndGo("home");
   } else {
-    // ไม่มี session จริง -> ล้าง flag เก่าทิ้ง แล้วโชว์หน้า login ให้กรอกใหม่
+    // ล้าง session Anonymous เดิมออกจากอุปกรณ์นี้เท่านั้น ไม่ลบบัญชีหรือข้อมูลเก่าในฐานข้อมูล
+    if (activeUser?.is_anonymous) {
+      await supabaseClient.auth.signOut({ scope: "local" });
+    }
     localStorage.removeItem("ecosteps_logged_in");
     localStorage.removeItem("ecosteps_user_id");
-    if (loginScreen) loginScreen.style.display = ""; // เผื่อเคยถูกสั่งซ่อนไว้ ให้กลับมาโชว์ตามค่าเริ่มต้น
+    if (loginScreen) loginScreen.style.display = "";
+    setAuthMode("signup");
     renderAndGo("home");
   }
 }

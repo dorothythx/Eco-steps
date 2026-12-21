@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Eco Steps — เปลี่ยนทุกก้าวเล็ก ๆ ให้โลกดีขึ้น</title>
-<meta name="description" content="Eco Steps Demo — เว็บแอปพลิเคชัน Gamification ส่งเสริมกิจกรรมอนุรักษ์สิ่งแวดล้อมสำหรับนักเรียน">
+<meta name="description" content="Eco Steps — เว็บแอปพลิเคชันส่งเสริมกิจกรรมอนุรักษ์สิ่งแวดล้อมสำหรับนักเรียน">
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,9 +12,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<!-- Demo ribbon -->
-<div class="demo-ribbon">🌱 Demo Version — สำหรับการพัฒนาเว็ปแอพพลิเคชั่น</div>
 
 <!-- ===== NAV ===== -->
 <header class="topbar">
@@ -24,9 +21,10 @@
     </a>
 
     <nav class="navlinks" id="navlinks">
-      <button class="navlink" data-nav="home"><span class="navlink__icon"></span><span>หน้าหลัก</span></button>
+      <button class="navlink" data-nav="home"><span class="navlink__icon"></span><span>Home</span></button>
       <button class="navlink" data-nav="mission"><span class="navlink__icon"></span><span>Mission</span></button>
-      <button class="navlink" data-nav="rewards"><span class="navlink__icon"></span><span>Rewards</span></button>
+      <button class="navlink" data-nav="teams"><span class="navlink__icon"></span><span>Team Missions</span></button>
+      <button class="navlink" data-nav="knowledge"><span class="navlink__icon"></span><span>Green Knowledge</span></button>
       <button class="navlink" data-nav="profile"><span class="navlink__icon"></span><span>Profile</span></button>
       <button class="navlink" data-nav="marketplace"><span class="navlink__icon"></span><span>Marketplace</span></button>
       <button class="navlink" data-nav="impact"><span class="navlink__icon"></span><span>Impact</span></button>
@@ -45,9 +43,9 @@
 
 <!-- Mobile bottom tab bar -->
 <nav class="tabbar" id="tabbar">
-  <button class="tabbar__item" data-nav="home"><span>🏠</span><small>หน้าหลัก</small></button>
+  <button class="tabbar__item" data-nav="home"><span>🏠</span><small>Home</small></button>
   <button class="tabbar__item" data-nav="mission"><span>🎯</span><small>Mission</small></button>
-  <button class="tabbar__item" data-nav="rewards"><span>🏆</span><small>Rewards</small></button>
+  <button class="tabbar__item" data-nav="knowledge"><span>🌿</span><small>Knowledge</small></button>
   <button class="tabbar__item" data-nav="profile"><span>👤</span><small>Profile</small></button>
 </nav>
 
@@ -109,7 +107,7 @@
     <div class="page-head">
       <button class="back-btn" data-nav="mission">← กลับไป Mission</button>
       <h1 id="submitTitle">ส่งภารกิจ</h1>
-      <p id="submitDesc">แนบรูปก่อน-หลัง และเล่าให้เราฟังหน่อยว่าคุณทำอะไรมาบ้าง</p>
+      <p id="submitDesc">แนบรูปก่อน-หลัง ระบุสถานที่ และเล่าให้เราฟังหน่อยว่าคุณทำอะไรมาบ้าง</p>
     </div>
 
     <form class="submit-form" id="submitForm">
@@ -126,68 +124,177 @@
         </div>
       </div>
 
-      <label class="field-label" for="missionDesc">คำอธิบาย</label>
-      <textarea id="missionDesc" rows="4" placeholder="เล่าให้เราฟังว่าคุณทำภารกิจนี้อย่างไร..."></textarea>
+      <label class="field-label" for="missionDesc">คำอธิบาย (สถานที่)</label>
+      <textarea id="missionDesc" rows="4" placeholder="เล่ารายละเอียดภารกิจและระบุสถานที่ที่ทำกิจกรรม..."></textarea>
 
       <button type="submit" id="submitMissionBtn" class="btn btn--primary btn--lg btn--block">ส่งภารกิจ 🎉</button>
     </form>
   </section>
 
-  <!-- ===================== REWARDS ===================== -->
-  <section class="page" id="page-rewards" data-page="rewards">
-    <div class="page-head">
-      <h1>Rewards</h1>
-      <p>รางวัลจะปลดล็อกอัตโนมัติเมื่อคุณเลื่อนเลเวล</p>
+  <!-- ===================== GREEN KNOWLEDGE ===================== -->
+  <section class="page" id="page-knowledge" data-page="knowledge">
+    <div class="page-head knowledge-head">
+      <span class="eyebrow">ECO-STEPS · LEARN FOR A GREENER WORLD</span>
+      <h1>Green Knowledge 🌿</h1>
+      <p>ติดตามข่าวสารและความรู้ด้านสิ่งแวดล้อมจากแหล่งข้อมูลออนไลน์</p>
     </div>
-    <div class="reward-grid" id="rewardGrid"></div>
+    <section class="knowledge-feature card">
+      <div><span class="knowledge-kicker">STAY INFORMED</span><h2>โลกเปลี่ยนแปลงทุกวัน เรียนรู้เพื่อเปลี่ยนแปลงไปด้วยกัน</h2><p>รวบรวมข่าวสารสิ่งแวดล้อมจาก Google News เพื่อให้คุณไม่พลาดประเด็นสำคัญรอบโลก</p></div>
+      <span class="knowledge-feature__icon" aria-hidden="true">🌎</span>
+    </section>
+    <div class="knowledge-toolbar">
+      <label class="knowledge-search"><span aria-hidden="true">⌕</span><input id="knowledgeSearch" type="search" placeholder="ค้นหาข่าวหรือหัวข้อที่สนใจ" aria-label="ค้นหาข่าว"></label>
+      <select id="knowledgeCategory" aria-label="เลือกหมวดหมู่">
+        <option value="สิ่งแวดล้อม">สิ่งแวดล้อมทั้งหมด</option>
+        <option value="ขยะและรีไซเคิล">ขยะและรีไซเคิล</option>
+        <option value="ภาวะโลกร้อน">ภาวะโลกร้อน</option>
+        <option value="พลังงานสะอาด">พลังงานสะอาด</option>
+        <option value="ความหลากหลายทางชีวภาพ">ความหลากหลายทางชีวภาพ</option>
+      </select>
+    </div>
+    <div class="knowledge-meta"><h2>ข่าวสารล่าสุด</h2><span id="knowledgeUpdated">กำลังโหลดข่าว...</span></div>
+    <div class="knowledge-grid" id="knowledgeGrid" aria-live="polite"><div class="knowledge-empty">กำลังรวบรวมข่าวสารล่าสุด...</div></div>
+    <p class="knowledge-source-note">ข่าวสารดึงจาก Google News RSS · เนื้อหาและลิขสิทธิ์เป็นของสำนักข่าวต้นทาง โปรดอ่านรายละเอียดจากเว็บไซต์ต้นฉบับ</p>
   </section>
 
   <!-- ===================== PROFILE ===================== -->
+  <!-- ===================== PROFILE ===================== -->
   <section class="page" id="page-profile" data-page="profile">
-    <div class="page-head">
-      <h1>Profile</h1>
-      <p>ข้อมูลบัญชีใช้งานของคุณ</p>
+    <div class="page-head profile-page-head">
+      <div>
+        <h1>โปรไฟล์</h1>
+        <p>ข้อมูลบัญชีและความสำเร็จของคุณ</p>
+      </div>
     </div>
 
-    <div class="profile-grid">
-      <div class="card profile-card">
-        <div class="avatar-circle avatar-circle--big" id="profileAvatar"><img src="assets/avatars/avatar-male.svg" alt="รูปโปรไฟล์"></div>
-        <h2 id="profileName">เรียนดี รักษ์สิ่งแวดล้อม</h2>
-        <p id="profileClass">ชั้น ม.5/1</p>
-        <p class="muted" id="profileStudentCode">รหัส Demo: DEMO001</p>
-
-        <div class="avatar-select">
-          <span class="field-label">เลือก Avatar</span>
-          <div class="avatar-options">
-            <button class="avatar-option" data-avatar="male" id="avatarMaleBtn" type="button" aria-label="เลือกภาพโปรไฟล์แบบที่หนึ่ง"><img src="assets/avatars/avatar-male.svg" alt="ภาพโปรไฟล์แบบที่หนึ่ง"></button>
-            <button class="avatar-option" data-avatar="female" id="avatarFemaleBtn" type="button" aria-label="เลือกภาพโปรไฟล์แบบที่สอง"><img src="assets/avatars/avatar-female.svg" alt="ภาพโปรไฟล์แบบที่สอง"></button>
+    <div class="profile-layout">
+      <section class="card profile-card" aria-label="ข้อมูลบัญชี">
+        <div class="profile-avatar-wrap">
+          <div class="avatar-circle avatar-circle--big" id="profileAvatar">
+            <img src="assets/avatars/avatar-male.svg" alt="รูปโปรไฟล์">
           </div>
         </div>
+        <h2 id="profileName">เรียนดี รักษ์สิ่งแวดล้อม</h2>
+        <p class="profile-class" id="profileClass">ชั้น ม.5/1</p>
+        <p class="profile-student-code muted" id="profileStudentCode">รหัสนักเรียน: DEMO001</p>
+
+        <div class="avatar-select">
+          <span class="field-label">เลือกรูปโปรไฟล์</span>
+          <div class="avatar-options">
+            <button class="avatar-option" data-avatar="male" id="avatarMaleBtn" type="button" aria-label="เลือกรูปโปรไฟล์แบบที่หนึ่ง">
+              <img src="assets/avatars/avatar-male.svg" alt="รูปโปรไฟล์แบบที่หนึ่ง">
+            </button>
+            <button class="avatar-option" data-avatar="female" id="avatarFemaleBtn" type="button" aria-label="เลือกรูปโปรไฟล์แบบที่สอง">
+              <img src="assets/avatars/avatar-female.svg" alt="รูปโปรไฟล์แบบที่สอง">
+            </button>
+          </div>
+        </div>
+
+        <div class="profile-actions">
+          <a class="btn btn--primary btn--block" id="adminDashboardLink" href="admin.html" hidden>จัดการภารกิจ (ผู้ดูแลระบบ)</a>
+          <button class="btn btn--outline btn--block" id="logoutBtn" type="button">ออกจากระบบ</button>
+        </div>
+      </section>
+
+      <div class="profile-overview">
+        <div class="profile-stats-grid" aria-label="สถิติของคุณ">
+          <article class="card profile-stat-card">
+            <span class="profile-stat-icon profile-stat-icon--points" aria-hidden="true">★</span>
+            <span class="profile-stat-label">คะแนนสะสม</span>
+            <strong class="profile-stat-value" id="profilePoints">0</strong>
+          </article>
+          <article class="card profile-stat-card">
+            <span class="profile-stat-icon profile-stat-icon--level" aria-hidden="true">✦</span>
+            <span class="profile-stat-label">Level</span>
+            <strong class="profile-stat-value" id="profileLevel">1</strong>
+          </article>
+          <article class="card profile-stat-card">
+            <span class="profile-stat-icon profile-stat-icon--missions" aria-hidden="true">✓</span>
+            <span class="profile-stat-label">ภารกิจสำเร็จ</span>
+            <strong class="profile-stat-value" id="profileMissionCount">0</strong>
+          </article>
+          <article class="card profile-stat-card">
+            <span class="profile-stat-icon profile-stat-icon--rewards" aria-hidden="true">♧</span>
+            <span class="profile-stat-label">รางวัลที่ได้รับ</span>
+            <strong class="profile-stat-value" id="profileRewardCount">0</strong>
+          </article>
+        </div>
+
+        <section class="card profile-level-progress" aria-label="ความคืบหน้าสู่เลเวลถัดไป">
+          <div class="profile-panel-heading">
+            <h3>ความคืบหน้าสู่ Level ถัดไป</h3>
+            <strong id="profileProgressLabel">0/20</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="profileProgressFill"></div>
+          </div>
+          <div class="profile-progress-level">
+            <span>Level <strong id="profileCurrentLevel">1</strong></span>
+            <span>อีก <strong id="profileNextLevelPoints">20</strong> คะแนน</span>
+          </div>
+        </section>
+
+        <section class="card profile-rewards-panel">
+          <div class="profile-panel-heading">
+            <h3>Rewards ที่ได้รับ</h3>
+            <span class="profile-rewards-mark" aria-hidden="true">✧</span>
+          </div>
+          <div class="profile-reward-list" id="profileRewardList"></div>
+        </section>
       </div>
+    </div>
+  </section>
 
-      <div class="profile-stats__row"><span>คะแนนสะสม</span><strong id="profilePoints">0</strong></div>
-<div class="profile-stats__row"><span>level</span><strong id="profileLevel">1</strong></div>
-<div class="profile-stats__row"><span>ภารกิจสำเร็จ</span><strong id="profileMissionCount">0</strong></div>
-<div class="profile-stats__row"><span>รางวัลที่ได้รับ</span><strong id="profileRewardCount">0</strong></div>
-
-<div class="card card--progress profile-level-progress">
-  <div class="card--progress__head">
-    <span>ความคืบหน้าสู่ Level ถัดไป</span>
-    <span id="profileProgressLabel">0/20</span>
-  </div>
-
-  <div class="progress-track">
-    <div class="progress-fill" id="profileProgressFill"></div>
-  </div>
-
-  <div class="profile-progress-level">
-    <span>Level <strong id="profileCurrentLevel">1</strong></span>
-    <span>อีก <strong id="profileNextLevelPoints">20</strong> คะแนน</span>
-  </div>
-</div>
-
-<h3 class="profile-stats__subhead">Rewards ที่ได้รับ</h3>
-<div class="profile-reward-list" id="profileRewardList"></div>
+  <!-- ===================== TEAM MISSIONS ===================== -->
+  <section class="page" id="page-teams" data-page="teams">
+    <div class="page-head">
+      <span class="eyebrow">ECO-STEPS · GROW TOGETHER</span>
+      <h1>Team Missions 🌿</h1>
+      <p>รวมทีมกับเพื่อน ลงมือทำภารกิจรักษ์โลก และรับโบนัสจากการมีส่วนร่วมจริง</p>
+    </div>
+    <div class="team-dashboard-grid">
+      <section class="card team-panel">
+        <div class="team-panel-heading"><div><span class="team-kicker">START A TEAM</span><h2>สร้างทีมของคุณ</h2></div><span>🌱</span></div>
+        <form id="createTeamForm" class="team-form">
+          <label for="teamName">ชื่อทีม</label>
+          <input id="teamName" maxlength="40" minlength="2" placeholder="เช่น Green Guardians" required>
+          <label for="teamDescription">คำอธิบายทีม</label>
+          <textarea id="teamDescription" maxlength="240" rows="2" placeholder="ทีมของเราสนใจทำอะไรเพื่อโลก?"></textarea>
+          <button class="btn btn--primary" type="submit">＋ สร้างทีม</button>
+        </form>
+      </section>
+      <section class="card team-panel">
+        <div class="team-panel-heading"><div><span class="team-kicker">FIND YOUR PEOPLE</span><h2>ค้นหาทีม</h2></div><span>🤝</span></div>
+        <p class="team-muted">ส่งคำขอเข้าร่วมทีมได้ หัวหน้าทีมจะเป็นผู้อนุมัติสมาชิก</p>
+        <div id="discoverTeams" class="team-list"><p class="team-empty">กำลังโหลดทีม...</p></div>
+      </section>
+    </div>
+    <section class="card team-panel team-wide">
+      <div class="team-panel-heading"><div><span class="team-kicker">MY TEAMS</span><h2>ทีมของฉัน</h2></div><button class="btn btn--outline btn--sm" id="refreshTeamsBtn" type="button">รีเฟรช</button></div>
+      <div id="myTeams" class="team-list"><p class="team-empty">กำลังโหลดข้อมูล...</p></div>
+    </section>
+    <section class="card team-panel team-wide">
+      <div class="team-panel-heading"><div><span class="team-kicker">SCHOOL CHALLENGES</span><h2>กิจกรรมกลุ่มที่เปิดรับ</h2></div><span>🏆</span></div>
+      <div id="teamActivities" class="team-activity-grid"><p class="team-empty">กำลังโหลดกิจกรรม...</p></div>
+    </section>
+    <section class="card team-panel team-wide">
+      <div class="team-panel-heading"><div><span class="team-kicker">TEAM SUBMISSION</span><h2>ส่งผลงานทีม</h2></div><span>📸</span></div>
+      <form id="teamSubmissionForm" class="team-form team-submit-form">
+        <label for="teamSubmissionTeam">เลือกทีมที่คุณเป็นหัวหน้า</label>
+        <select id="teamSubmissionTeam" required><option value="">เลือกทีม</option></select>
+        <label for="teamSubmissionActivity">เลือกกิจกรรม</label>
+        <select id="teamSubmissionActivity" required><option value="">เลือกกิจกรรม</option></select>
+        <label for="teamSubmissionDescription">เล่าการทำกิจกรรม</label>
+        <textarea id="teamSubmissionDescription" rows="3" maxlength="1200" placeholder="ทีมของคุณทำอะไร และเกิดผลลัพธ์อย่างไร?"></textarea>
+        <label for="teamEvidence">ภาพหลักฐานกิจกรรม (เลือกได้ 1–3 รูป)</label>
+        <input id="teamEvidence" type="file" accept="image/*" multiple required>
+        <p class="team-form-note">แนบภาพได้สูงสุด 3 รูป · แต่ละรูปไม่เกิน 15 MB ก่อนบีบอัด</p>
+        <div id="teamParticipantPicker" class="team-participants"><p class="team-muted">เลือกทีมก่อน เพื่อแสดงรายชื่อสมาชิกที่เข้าร่วมจริง</p></div>
+        <button class="btn btn--primary" type="submit">ส่งผลงานให้แอดมินตรวจสอบ</button>
+        <p class="team-form-note">หัวหน้าทีมต้องเลือกเฉพาะสมาชิกที่ร่วมกิจกรรมจริง และแอดมินจะตรวจสอบรายชื่อก่อนให้ Team Bonus</p>
+      </form>
+    </section>
+    <p id="teamStatus" class="team-status" role="status" aria-live="polite"></p>
   </section>
 
   <!-- ===================== MARKETPLACE ===================== -->
@@ -250,11 +357,28 @@
 
 <!-- Footer -->
 <footer class="site-footer">
-  <div class="site-footer__inner">
-    <img src="assets/logo.jpg" alt="Eco Steps" class="site-footer__logo">
-    <p>Eco Steps Demo / Prototype — ข้อมูลในระบบเป็นข้อมูลจำลองสำหรับการทดลองใช้งาน</p>
-    <button class="btn btn--sun btn--sm" id="feedbackBtnFooter">🌱 ช่วยพัฒนา Eco Steps</button>
+  <div class="site-footer__inner site-footer__content">
+    <div class="site-footer__about">
+      <div class="site-footer__brand-logos"><img src="assets/logo.png" alt="โลโก้ ECO-STEPS" class="site-footer__logo"><div class="site-footer__school-logo-placeholder" role="img" aria-label="โรงเรียนแตลศิริวิทยา">แตลศิริ<br>วิทยา</div></div>
+      <h2>ECO-STEPS</h2>
+      <p>แพลตฟอร์มส่งเสริมการเรียนรู้และกิจกรรมรักษ์สิ่งแวดล้อม ผ่านภารกิจเล็ก ๆ ที่ทุกคนเริ่มต้นได้ในชีวิตประจำวัน</p>
+      <p class="site-footer__school">จัดทำโดย โรงเรียนแตลศิริวิทยา</p>
+      <button class="btn btn--sun btn--sm" id="feedbackBtnFooter" type="button">ส่งข้อเสนอแนะให้เรา</button>
+    </div>
+    <div class="site-footer__contact">
+      <h3>ติดต่อเรา</h3>
+      <p>มีข้อสงสัยหรือพบปัญหาการใช้งาน ส่งข้อความถึงผู้ดูแลระบบได้ที่นี่</p>
+      <form id="contactAdminForm" class="contact-form">
+        <label for="contactName">ชื่อผู้ติดต่อ</label><input id="contactName" name="name" maxlength="100" required readonly aria-readonly="true" placeholder="ชื่อจากบัญชีผู้ใช้">
+        <label for="contactEmail">อีเมลสำหรับติดต่อกลับ</label><input id="contactEmail" name="email" type="email" maxlength="254" required readonly aria-readonly="true" placeholder="อีเมลจากบัญชีผู้ใช้">
+        <label for="contactSubject">หัวข้อ</label><select id="contactSubject" name="subject" required><option value="">เลือกหัวข้อ</option><option>สอบถามการใช้งาน</option><option>แจ้งปัญหา</option><option>ข้อเสนอแนะ</option><option>อื่น ๆ</option></select>
+        <label for="contactMessage">ข้อความ</label><textarea id="contactMessage" name="message" rows="3" maxlength="2000" required placeholder="พิมพ์ข้อความที่ต้องการติดต่อ..."></textarea>
+        <button class="btn btn--sun btn--sm" type="submit" id="contactSubmitBtn">ส่งข้อความ ↗</button>
+        <p id="contactFormStatus" class="contact-form__status" role="status"></p>
+      </form>
+    </div>
   </div>
+  <div class="site-footer__bottom">© 2026 ECO-STEPS · โรงเรียนแตลศิริวิทยา</div>
 </footer>
 
 <!-- ===== Overlays ===== -->
@@ -281,7 +405,6 @@
     <h2 id="productModalName">สินค้า</h2>
     <p id="productModalDesc" class="muted"></p>
     <div class="modal__price" id="productModalPrice">0 บาท</div>
-    <p class="modal__note">* Demo เท่านั้น ไม่มีระบบชำระเงินจริง</p>
     <button class="btn btn--outline btn--block" data-close="productModal">ปิดหน้าต่าง</button>
   </div>
 </div>
@@ -330,42 +453,44 @@
 <!-- Login / Register -->
 <div id="loginScreen" class="login-screen">
   <div class="login-card">
-    <div class="login-icon">🌱</div>
-
-    <h1>ยินดีต้อนรับสู่ Eco Steps</h1>
-    <p>กรอกข้อมูลเพื่อเริ่มต้นการเดินทางรักษ์โลก</p>
+    <div class="login-icon"><img src="assets/logo.png" alt="Eco Steps"></div>
+    <h1 id="loginTitle">สร้างบัญชี Eco Steps</h1>
+    <p id="loginDescription">สมัครสมาชิกเพื่อเริ่มสะสมก้าวเล็ก ๆ เพื่อโลก</p>
 
     <form id="loginForm">
-      <label>ชื่อ-นามสกุล</label>
-      <input
-        id="loginFullName"
-        type="text"
-        placeholder="ชื่อ-นามสกุล"
-        required
-      />
+      <div class="signup-only">
+        <label for="loginFullName">ชื่อ-นามสกุล</label>
+        <input id="loginFullName" type="text" placeholder="ชื่อ-นามสกุล" autocomplete="name" required>
 
-      <label>ชั้น</label>
-      <input
-        id="loginClass"
-        type="text"
-        placeholder="เช่น ม.5/1"
-        required
-      />
+        <label for="loginClass">ชั้น</label>
+        <input id="loginClass" type="text" placeholder="เช่น ม.5/1" autocomplete="off" required>
 
-      <label>รหัสนักเรียน</label>
-      <input
-        id="loginStudentCode"
-        type="text"
-        placeholder="รหัสนักเรียน"
-        required
-      />
+        <label for="loginStudentCode">รหัสนักเรียน</label>
+        <input id="loginStudentCode" type="text" placeholder="รหัสนักเรียน" autocomplete="off" required>
+      </div>
 
-      <button type="submit">เริ่มใช้งาน 🌱</button>
+      <div id="loginEmailField">
+        <label for="loginEmail">อีเมล</label>
+        <input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username" required>
+      </div>
+
+      <label for="loginPassword">รหัสผ่าน</label>
+      <input id="loginPassword" type="password" placeholder="อย่างน้อย 6 ตัวอักษร"
+        autocomplete="new-password" minlength="6" required>
+
+      <button type="submit" id="authSubmitBtn">สมัครสมาชิก 🌱</button>
     </form>
+
+    <button type="button" class="auth-text-button" id="forgotPasswordBtn" style="display:none">ลืมรหัสผ่าน?</button>
+    <button type="button" class="auth-text-button" id="authModeToggle">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</button>
+    <p class="auth-note">ระบบจะบันทึกการเข้าสู่ระบบอย่างปลอดภัยผ่าน Supabase ไม่เก็บรหัสผ่านไว้ในเครื่อง</p>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/.netlify/functions/app-config"></script>
 <script src="script.js"></script>
+<script src="team-missions.js"></script>
+<script src="green-knowledge.js"></script>
 </body>
 </html>
