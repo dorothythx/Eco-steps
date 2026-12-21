@@ -45,24 +45,39 @@ for select
 to authenticated
 using (public.is_admin());
 
--- Remove broad table-level and column-level grants before granting only the
--- operations used by the student app. RLS remains an additional boundary.
+-- Remove table-level privileges and any pre-existing column-level privileges.
+-- PostgreSQL does not support REVOKE ALL with a column list, so revoke each
+-- column privilege explicitly for every existing column (schema-safe).
 revoke all privileges on table public.profiles from anon, authenticated;
-revoke all privileges (
-  id, created_at, full_name, student_id, avatar_type, role,
-  points, level, class_name, student_code, avatar
-) on table public.profiles from anon, authenticated;
+revoke all privileges on table public.submissions from anon, authenticated;
+
+do $$
+declare
+  target_table text;
+  target_column text;
+begin
+  foreach target_table in array array['profiles', 'submissions']
+  loop
+    for target_column in
+      select column_name
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = target_table
+    loop
+      execute format(
+        'revoke select (%1$I), insert (%1$I), update (%1$I), references (%1$I) on table public.%2$I from anon, authenticated',
+        target_column,
+        target_table
+      );
+    end loop;
+  end loop;
+end;
+$$;
 
 grant select on table public.profiles to authenticated;
 grant insert (id, full_name, class_name, student_code)
   on table public.profiles to authenticated;
 grant update (avatar) on table public.profiles to authenticated;
-
-revoke all privileges on table public.submissions from anon, authenticated;
-revoke all privileges (
-  id, created_at, user_id, before_image, after_image, description,
-  status, awarded_points, reviewed_by, reviewed_at, mission_id
-) on table public.submissions from anon, authenticated;
 
 grant select on table public.submissions to authenticated;
 grant insert (user_id, mission_id, before_image, after_image, description)
