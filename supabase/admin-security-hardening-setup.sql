@@ -62,7 +62,7 @@ revoke all privileges on table public.submissions from anon, authenticated;
 revoke all privileges (
   id, created_at, user_id, before_image, after_image, description,
   status, awarded_points, reviewed_by, reviewed_at, mission_id,
-  submitted_by, submission_source
+  -- submitted_by and submission_source are added later by the assisted-submissions migration.
 ) on table public.submissions from anon, authenticated;
 
 grant select on table public.submissions to authenticated;
