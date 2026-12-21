@@ -22,6 +22,7 @@ where n.nspname = 'public'
   and p.proname in (
     'approve_submission',
     'reject_submission',
+    'admin_clear_submission_evidence',
     'admin_clear_evidence_paths',
     'admin_submit_mission_for_student',
     'review_team_submission'
@@ -71,7 +72,7 @@ where schemaname = 'storage'
   and tablename = 'objects'
 order by policyname;
 
--- Expected: all five RPCs exist and enforce public.is_admin() before privileged
+-- Expected: all six RPCs exist and enforce public.is_admin() before privileged
 -- operations. team_activities/team_submissions policies must be admin-restricted
 -- for Admin operations, while student-facing policies remain narrowly scoped.
 -- Storage policies must not allow anon access or cross-user writes/deletes.
