@@ -26,7 +26,8 @@ These scripts are incremental migrations, not a complete database bootstrap. Fir
 5. `supabase/team-missions-setup.sql` — teams, activities, submissions, participant decisions, and team RPCs.
 6. `supabase/team-account-rules-setup.sql` — one active leader-created team per account, repeat-join protection, and safe team deletion.
 7. `supabase/team-directory-visibility-setup.sql` — lets signed-in students view active members of any active team; pending join requests are visible only to that team's active leader, and rejected requests remain private.
-8. `supabase/admin-assisted-submissions-setup.sql` — admin-assisted individual submissions and prevention of self-approval.
+8. `supabase/team-table-privilege-hardening.sql` — removes unnecessary `anon` table privileges and authenticated `REFERENCES`, `TRIGGER`, and `TRUNCATE` privileges from the three team tables; preserves existing CRUD grants so RLS continues to govern application operations.
+9. `supabase/admin-assisted-submissions-setup.sql` — admin-assisted individual submissions and prevention of self-approval.
 
 After the migrations are tested on Staging, follow `supabase/ADMIN-BOOTSTRAP-GUIDE.md` to promote the exact intended Auth account to Admin using the SQL Editor. The security migration does not automatically promote anyone.
 
