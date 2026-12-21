@@ -1,5 +1,5 @@
 -- ECO-STEPS: allow signed-in students to view active members of any team.
--- Exposes only public team-directory fields; pending/rejected requests are never returned.
+-- Exposes active directory fields to signed-in students. Pending requests are visible only to the active leader of that team; rejected requests are never returned.
 -- Apply to STAGING first, test, then include in the ordered Production migration rollout.
 
 create or replace function public.get_team_members(target_team_id uuid)
@@ -34,8 +34,24 @@ begin
     from public.team_members tm
     join public.profiles p on p.id = tm.user_id
     where tm.team_id = target_team_id
-      and tm.status = 'active'
-    order by case when tm.member_role = 'leader' then 0 else 1 end, p.full_name;
+      and (
+        tm.status = 'active'
+        or (
+          tm.status = 'pending'
+          and exists (
+            select 1
+            from public.team_members leader
+            where leader.team_id = target_team_id
+              and leader.user_id = auth.uid()
+              and leader.member_role = 'leader'
+              and leader.status = 'active'
+          )
+        )
+      )
+    order by
+      case when tm.member_role = 'leader' then 0 else 1 end,
+      case when tm.status = 'pending' then 1 else 0 end,
+      p.full_name;
 end;
 $$;
 
