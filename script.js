@@ -496,7 +496,7 @@ async function ensureProfile() {
         <p>${m.desc}</p>
         <div class="mission-card__meta">
           <span class="diff diff--${m.diff}">${m.diff}</span>
-          <span class="points-badge">+${POINTS_PER_MISSION} pts</span>
+          <span class="points-badge">+${m.points ?? POINTS_PER_MISSION} pts</span>
         </div>
         <button class="btn btn--primary btn--sm btn--block" data-mission="${m.id}">ทำภารกิจ</button>
       `;
@@ -519,7 +519,7 @@ async function ensureProfile() {
         <p>${m.desc}</p>
         <div class="mission-card__meta">
           <span class="diff diff--${m.diff}">${m.diff}</span>
-          <span class="points-badge">+${POINTS_PER_MISSION} pts</span>
+          <span class="points-badge">+${m.points ?? POINTS_PER_MISSION} pts</span>
         </div>
         <button class="btn ${done ? "" : "btn--primary"} btn--sm btn--block">${done ? "✅ ทำสำเร็จแล้ว" : "ทำภารกิจ"}</button>
       `;
@@ -555,6 +555,7 @@ async function loadMissionsFromSupabase() {
   icon: ["🗑️", "🧴", "🧃", "💡", "🧹", "📄", "🚿", "🔌"][index] || "🌱",
   name: mission.title,
   desc: mission.description,
+  points: Number(mission.points ?? POINTS_PER_MISSION),
   diff: "ง่าย"
 }));
 
@@ -792,7 +793,7 @@ if (!selectedMission || !selectedMission.dbId) {
     saveState();
     updateTopPoints();
 
-    $("#missionSuccessPoints").textContent = `+${POINTS_PER_MISSION} คะแนน — ${mission.name}`;
+    $("#missionSuccessPoints").textContent = `+${mission.points ?? POINTS_PER_MISSION} คะแนน — ${mission.name}`;
     openModal("missionSuccessPopup");
     document.getElementById("missionSuccessPopup").classList.add("show");
 
