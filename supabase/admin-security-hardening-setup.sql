@@ -80,7 +80,7 @@ grant insert (id, full_name, class_name, student_code)
 grant update (avatar) on table public.profiles to authenticated;
 
 grant select on table public.submissions to authenticated;
-grant insert (user_id, mission_id, before_image, after_image, description)
+grant insert (user_id, mission_id, before_image, after_image, description, status)
   on table public.submissions to authenticated;
 
 -- eco_missions is not used by the current app (which reads public.missions).
