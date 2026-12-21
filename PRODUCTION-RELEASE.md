@@ -17,7 +17,7 @@ If the Netlify config function fails or reports `configured: false`, all Supabas
 
 Use the existing separate Production Supabase project named `eco-steps`; do not create a replacement project and do not use Staging. Before applying SQL, verify the project URL/ref in the Supabase dashboard and take a backup. This Production project already contains test profile, mission, and submission records created by the project owner. Preserve those records; do not reset the project, truncate tables, or copy Staging user records into it.
 
-These scripts are incremental migrations, not a complete database bootstrap. First confirm the core schema, auth triggers, roles, RPCs, and `public.is_admin()` already exist and match the app. Apply migrations in this order, only after the same sequence has been tested successfully on Staging:
+These scripts are incremental migrations, not a complete database bootstrap. First confirm the core schema, auth triggers, and existing review RPCs. The first migration in this sequence creates `public.is_admin()`. Apply migrations in this order, only after the same sequence has been tested successfully on Staging:
 
 1. `supabase/admin-security-hardening-setup.sql` — defines `public.is_admin()`, adds Admin read policies, and restricts direct table/column privileges. Requires the existing core `profiles`, `submissions`, and `eco_missions` tables/columns listed in the SQL file.
 2. `supabase/storage-setup.sql` — private mission evidence bucket and Storage RLS; depends on `public.is_admin()`.
