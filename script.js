@@ -1099,8 +1099,8 @@ function setAuthMode(mode) {
   document.getElementById("loginEmail").required = !isReset;
   document.querySelectorAll(".signup-only").forEach(el => {
     el.style.display = isSignup ? "" : "none";
-    el.querySelectorAll("input").forEach(input => {
-      input.required = isSignup;
+    el.querySelectorAll("input, select, textarea").forEach(control => {
+      control.required = isSignup;
     });
   });
   document.getElementById("loginTitle").textContent = isReset
