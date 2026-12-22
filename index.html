@@ -463,7 +463,25 @@
         <input id="loginFullName" type="text" placeholder="ชื่อ-นามสกุล" autocomplete="name" required>
 
         <label for="loginClass">ชั้น</label>
-        <input id="loginClass" type="text" placeholder="เช่น ม.5/1" autocomplete="off" required>
+        <select id="loginClass" name="class_name" autocomplete="off" required>
+          <option value="">เลือกระดับชั้นและห้องเรียน</option>
+          <option value="ม.1/1">ม.1/1</option>
+          <option value="ม.1/2">ม.1/2</option>
+          <option value="ม.2/1">ม.2/1</option>
+          <option value="ม.2/2">ม.2/2</option>
+          <option value="ม.2/3">ม.2/3</option>
+          <option value="ม.3/1">ม.3/1</option>
+          <option value="ม.3/2">ม.3/2</option>
+          <option value="ม.3/3">ม.3/3</option>
+          <option value="ม.4/1">ม.4/1</option>
+          <option value="ม.4/2">ม.4/2</option>
+          <option value="ม.5/1">ม.5/1</option>
+          <option value="ม.5/2">ม.5/2</option>
+          <option value="ม.5/3">ม.5/3</option>
+          <option value="ม.6/1">ม.6/1</option>
+          <option value="ม.6/2">ม.6/2</option>
+          <option value="ม.6/3">ม.6/3</option>
+        </select>
 
         <label for="loginStudentCode">รหัสนักเรียน</label>
         <input id="loginStudentCode" type="text" placeholder="รหัสนักเรียน" autocomplete="off" required>
@@ -471,11 +489,11 @@
 
       <div id="loginEmailField">
         <label for="loginEmail">อีเมล</label>
-        <input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username" required>
+        <input id="loginEmail" name="email" type="email" placeholder="name@example.com" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
       </div>
 
       <label for="loginPassword">รหัสผ่าน</label>
-      <input id="loginPassword" type="password" placeholder="อย่างน้อย 6 ตัวอักษร"
+      <input id="loginPassword" name="password" type="password" placeholder="อย่างน้อย 6 ตัวอักษร"
         autocomplete="new-password" minlength="6" required>
 
       <button type="submit" id="authSubmitBtn">สมัครสมาชิก 🌱</button>
