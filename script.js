@@ -852,6 +852,25 @@ if (!selectedMission || !selectedMission.dbId) {
   }
 
   /* ---------------- Profile ---------------- */
+  const CERTIFICATE_MILESTONES = [
+    { points: 220, title: "Eco Starter" },
+    { points: 450, title: "Eco Achiever" },
+    { points: 700, title: "Eco Champion" },
+    { points: 1000, title: "Eco Leader" },
+    { points: 1500, title: "Eco Legend" },
+  ];
+
+  function renderCertificateMilestones(points) {
+    $(".certificate-milestone").forEach((item, index) => {
+      const threshold = CERTIFICATE_MILESTONES[index]?.points;
+      if (!threshold) return;
+      const unlocked = points >= threshold;
+      item.classList.toggle("is-reached", unlocked);
+      const status = item.querySelector(".certificate-milestone__status");
+      if (status) status.textContent = unlocked ? "✓ ถึงเกณฑ์แล้ว" : `อีก ${(threshold - points).toLocaleString("th-TH")} คะแนน`;
+    });
+  }
+
   function renderProfile() {
     const adminLink = $("#adminDashboardLink");
     if (adminLink) adminLink.hidden = currentProfile?.role !== "admin";
@@ -872,6 +891,7 @@ if (!selectedMission || !selectedMission.dbId) {
 
     // --- คะแนน: ใช้ profiles.points จาก Supabase เป็นหลัก (ไม่ใช่คะแนน Demo เดิม) ---
     $("#profilePoints").textContent = getDisplayPoints();
+    renderCertificateMilestones(getDisplayPoints());
     // --- Progress Level จากคะแนนจริง ---
 const displayPoints = getDisplayPoints();
 const currentLevel = getLevel(displayPoints);
