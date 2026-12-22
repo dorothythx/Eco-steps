@@ -543,12 +543,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   font-weight: 600;
 }
 
-.login-card input {
+.login-card input,
+.login-card select {
   width: 100%;
+  min-height: 46px;
   padding: 12px 14px;
   border: 1px solid #d8e5dc;
   border-radius: 12px;
   font-size: 16px;
+  font-family: inherit;
+  color: inherit;
+  background: #fff;
   box-sizing: border-box;
 }
 

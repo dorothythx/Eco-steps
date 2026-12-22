@@ -1116,6 +1116,7 @@ function setAuthMode(mode) {
   document.getElementById("authModeToggle").textContent = isSignup
     ? "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ" : "ยังไม่มีบัญชี? สมัครสมาชิก";
   document.getElementById("forgotPasswordBtn").style.display = (!isSignup && !isReset) ? "" : "none";
+  document.getElementById("loginEmail").autocomplete = isSignup ? "email" : "username";
   document.getElementById("loginPassword").autocomplete = isSignup ? "new-password" : "current-password";
 }
 
